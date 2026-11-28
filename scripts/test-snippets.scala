@@ -47,6 +47,12 @@ class ChimneyExtendedRunner(runner: Runner)(
 
   private val defaultScalaVersion = "2.13.18"
 
+  // scala-cli links Scala.js with its own Scala.js CLI (1.22.x in scala-cli 1.19.0), which cannot read IR emitted by a
+  // newer Scala.js (the version Chimney's JS artifacts are built with). Link with the matching CLI - JVM and Native
+  // snippets ignore this flag.
+  override val extraScalaCliArgs: Vector[String] =
+    runner.extraScalaCliArgs ++ Vector("--js-cli-version", mkDocsCfg.extra("libraries.scala_js"))
+
   private val replacePatterns = (mkDocsCfg.extra + (raw"chimney_version\(\)" -> chimneyVersion)).map { case (k, v) =>
     (raw"\{\{\s*" + k + raw"\s*\}\}") -> v
   }
