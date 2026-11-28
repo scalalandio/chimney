@@ -20,9 +20,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # Tool versions are pinned (here: the version from .scalafmt.conf) and cached: an unpinned `latest.stable` makes
+      # every run fetch fresh version metadata from Maven Central, which rate-limits GitHub runners (HTTP 429).
+      - uses: coursier/cache-action@v9
       - uses: coursier/setup-action@v3.1.1
         with:
-          apps: scalafmt
+          apps: scalafmt:3.11.5
       - name: Check code and docs formatting
         run: scalafmt --check
 
@@ -37,13 +40,24 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # Caches what scala-cli and sbt download for the snippets (Maven Central rate-limits GitHub runners: HTTP 429).
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cache/coursier/v1
+            ~/.cache/scalacli
+            ~/.sbt
+            ~/.ivy2/cache
+          key: snippets-coursier-${{ runner.os }}-${{ hashFiles('docs/docs/**/*.md') }}
+          restore-keys: |
+            snippets-coursier-${{ runner.os }}-
       - uses: extractions/setup-just@v4
       - uses: coursier/setup-action@v3.1.1
         with:
           # publish-local-for-tests builds Scala 3 artifacts with -release 17 (Scala 2.13 uses -release 11),
           # so the snippets job needs JDK 17+ - don't rely on the runner's default JVM.
           jvm: 'temurin:17'
-          apps: scala-cli sbt
+          apps: scala-cli:1.19.0 sbt
       - name: Run snippets from documentation
         working-directory: docs
         # TODO(hearth-release): drop COURSIER_REPOSITORIES once versions.hearth is a released Hearth. While it is a
@@ -52,6 +66,15 @@ jobs:
         env:
           COURSIER_REPOSITORIES: "ivy2Local|central|https://central.sonatype.com/repository/maven-snapshots"
         run: just test-snippets
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: |
+            ~/.cache/coursier/v1
+            ~/.cache/scalacli
+            ~/.sbt
+            ~/.ivy2/cache
+          key: snippets-coursier-${{ runner.os }}-${{ hashFiles('docs/docs/**/*.md') }}
 
   build:
 
@@ -68,7 +91,7 @@ jobs:
         # job is no longer possible - sbt itself won't start on 11). Emitted artifacts stay JDK-11 compatible
         # for Scala 2.13 (-release 11) and JDK-17 for Scala 3 (-release 17) via the -release flags; each Scala
         # version is also exercised on the latest LTS.
-        jvm: ['temurin:17', 'temurin:1.21.0.1']
+        jvm: ['temurin:17', 'temurin:21']
       fail-fast: false
 
     steps:
