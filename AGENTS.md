@@ -84,14 +84,14 @@ Skills are updated differently, because they must not describe behaviour users c
   skills need which change, or "none: <reason>".
 - **After such a PR merges**, apply that section to the running draft PR in scalalandio/agent-skills: branch
   `chimney-next`, titled `chimney: next release (merge after release)`.
-  - If the branch doesn't exist, create it from agent-skills `main` and open the draft PR.
+  - If the branch doesn't exist, create it from agent-skills `master` and open the draft PR.
   - Add one line per change to the draft PR body.
   - Mark fixed bugs `fixed after <last-tag>`, and don't bump versions yet.
-  - Rebase the branch when agent-skills `main` moves.
+  - Rebase the branch when agent-skills `master` moves.
   - Use a worktree; don't switch branches in a checkout another session may be using.
 - **Remove obsolete advice.** A skill that recommends a workaround for a fixed bug, or an API that was replaced, is
   worse than a missing skill. Remove it or rewrite it in the same draft PR.
-- **Fixes to skills that are wrong about an already released version** can go to agent-skills `main` directly.
+- **Fixes to skills that are wrong about an already released version** can go to agent-skills `master` directly.
 
 When a skill contradicts the docs or the sources, the sources win: fix the skill, and fix the docs if they are wrong
 too.
