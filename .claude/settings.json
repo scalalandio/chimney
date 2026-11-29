@@ -6,10 +6,18 @@
         "repo": "kubuszok/agent-skills"
       },
       "autoUpdate": true
+    },
+    "scalaland": {
+      "source": {
+        "source": "github",
+        "repo": "scalalandio/agent-skills"
+      },
+      "autoUpdate": true
     }
   },
   "enabledPlugins": {
     "hearth@kubuszok": true,
-    "kindlings@kubuszok": true
+    "kindlings@kubuszok": true,
+    "chimney@scalaland": true
   }
 }

@@ -174,6 +174,8 @@ would follow to publish a new version of the library:
   - [ ] wait for the `master` to build and pass all tests, ensure that they are all green
   - [ ] search `TODO`s in the code and verify that they are not problematic (no missing documentation links for instance)
   - [ ] verify that docs from the latest build are rendering correctly (on RTD or `cd docs && just serve`)
+  - [ ] update the `chimney-next` draft PR in [scalalandio/agent-skills](https://github.com/scalalandio/agent-skills) for
+        the new version (see "Agent skills" in [AGENTS.md](AGENTS.md))
   - [ ] close the milestone (if it exists)
 2. Release
   - [ ] create tag (no `v` in the tag name, no `-a`)
@@ -187,6 +189,7 @@ would follow to publish a new version of the library:
   - [ ] force download of Scaladoc (open Scaladoc dor each Scala version, change "latest" to the new version to force download) 
   - [ ] run https://github.com/sbts/github-badge-cache-buster to flush GH badge cache (`./github-badge-cache-buster.sh https://github.com/scalalandio/chimney`)
   - [ ] publish the (pre)release on GitHub
+  - [ ] mark the agent-skills `chimney <version> (merge after release)` PR ready and merge it
   - [ ] publish announcements on Twitter/Mastodon/Reddit/etc
   - [ ] add published versions to `mimaPreviousArtifacts` value in `build.sbt`  
 
