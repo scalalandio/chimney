@@ -101,8 +101,8 @@ Breaking changes in API:
       **removed**: the artifact now ships
       [macro-extension providers](cookbook.md#build-in-scalapb-types) serving these conversions with **no import at
       all** (just keep `chimney-protobufs` on the classpath)
-    - `import io.scalaland.chimney.protobufs._` is still needed for `Empty`, the `Duration` family, empty `oneof`
-      handling, `UnrecognizedEnum` and `DefaultValue[UnknownFieldSet]`
+    - `Empty` and the `Duration` family are handled by the same providers; `import io.scalaland.chimney.protobufs._`
+      is still needed only for empty `oneof` handling, `UnrecognizedEnum` and `DefaultValue[UnknownFieldSet]`
   - if you build Chimney **from source**: its Scala 3 sources use cross-quotes and require Hearth's
     `hearth-cross-quotes` compiler plugin (see
     [Under the Hood](under-the-hood.md#scala-2-vs-scala-3-in-derivation)) - Chimney's own `build.sbt` configures it
@@ -739,7 +739,7 @@ On the other hand, Chimney additionally provides:
     * including [tuples](supported-transformations.md#frominto-a-tuple)
     * and allowing to provide/compute value into a nested field (`_.nested.field`) - including a field in `Option`
       (`_.matchingSome`), `Either` (`_.matchingLeft`, `_.matchingRight`), `Iterable` (`_.everyItem`) or `Map`
-      (`_.everyMapKey`, `_.everyMapIndex`) 
+      (`_.everyMapKey`, `_.everyMapValue`) 
  * automatically wrapping/unwrapping [`AnyVals`s](supported-transformations.md#frominto-an-anyval)
  * automatically mapping between [`sealed` types/Scala 3 `enum`s/Java `enum`s](supported-transformations.md#between-sealedenums)
  * automatically mapping between [collections](supported-transformations.md#between-scalas-collectionsarrays)
@@ -915,7 +915,7 @@ Chimney additionally provides:
     * including [tuples](supported-transformations.md#frominto-a-tuple)
     * and allowing to provide/compute value into a nested field (`_.nested.field`) - including a field in `Option`
       (`_.matchingSome`), `Either` (`_.matchingLeft`, `_.matchingRight`), `Iterable` (`_.everyItem`) or `Map`
-      (`_.everyMapKey`, `_.everyMapIndex`) 
+      (`_.everyMapKey`, `_.everyMapValue`) 
  * automatically wrapping/unwrapping [`AnyVals`s](supported-transformations.md#frominto-an-anyval)
  * automatically mapping between [`sealed` types/Scala 3 `enum`s/Java `enum`s](supported-transformations.md#between-sealedenums)
  * automatically mapping between [collections](supported-transformations.md#between-scalas-collectionsarrays)
@@ -1466,7 +1466,8 @@ Here are some features it shares with Chimney (Ducktape's code based on GitHub P
     // expected output:
     // PaymentBand(name = "J. Doe", digits = 213712345L, color = "yellow")
     
-    // Default values can only be enabled for a whole derivation, not for a particular field!
+    // Default values can be enabled for a whole derivation (or a nested value with .withTargetFlag), not for a
+    // particular field!
     
     pprint.pprintln(
       card

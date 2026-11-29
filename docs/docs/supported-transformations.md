@@ -325,12 +325,12 @@ If you transform one type into itself or its supertype, it will be upcast withou
     import io.scalaland.chimney.{Transformer, PartialTransformer}
 
     // If we want to reuse Transformer, we can create implicits using:
-    val totalTransformer: Transformer[A, B] = Transformer.derive[A, B]
-    val partialTransformer: PartialTransformer[A, B] = PartialTransformer.derive[A, B]
+    val totalTransformer: Transformer[B, A] = Transformer.derive[B, A]
+    val partialTransformer: PartialTransformer[B, A] = PartialTransformer.derive[B, A]
     // or (if you want to pass overrides):
-    val totalTransformer2: Transformer[A, B] = Transformer.define[A, B]
+    val totalTransformer2: Transformer[B, A] = Transformer.define[B, A]
       .buildTransformer
-    val partialTransformer2: PartialTransformer[A, B] = PartialTransformer.define[A, B]
+    val partialTransformer2: PartialTransformer[B, A] = PartialTransformer.define[B, A]
       .buildTransformer
     ```
 
@@ -397,7 +397,7 @@ But default conversions using `=:=` and `<:<` are disabled, but they can be enab
     // Bar(value = "bar")
     ```
 
-If the flag was enabled in the implicit config it can be disabled with `.enableTypeConstraintEvidence`.
+If the flag was enabled in the implicit config it can be disabled with `.disableTypeConstraintEvidence`.
 
 !!! example
 
@@ -762,7 +762,7 @@ inherited from a source value's supertype, you need to enable the `.enableInheri
     `.enableInheritedAccessors` can be combined with [`.enableMethodAccessors`](#reading-from-inherited-valuesmethods)
     and [`.enableBeanGetters`](#reading-from-bean-getters) to allow reading from inherited `def`s and Bean getters.
 
-If the flag was enabled in the implicit config it can be disabled with `.enableInheritedAccessors`.
+If the flag was enabled in the implicit config it can be disabled with `.disableInheritedAccessors`.
 
 !!! example
 
@@ -1526,7 +1526,7 @@ If the flag was enabled in the implicit config it can be disabled with `.disable
     // Target
     //   c: scala.Long - no accessor named c in source type Source
     //
-    // There are default values for c, the constructor argument/setter in Target. Consider using .enableDefaultValues or .enableDefaultValueForType.
+    // There are default values for c, the constructor argument/setter in Target. Consider using .enableDefaultValues or .enableDefaultValueOfType.
     //
     // Consult https://chimney.readthedocs.io for usage examples.
     ```
@@ -1683,7 +1683,7 @@ If the flag was enabled in the implicit config it can be disabled with `.disable
     // Bar
     //   b: scala.Option[java.lang.String] - no accessor named b in source type Foo
     //
-    // There are default values for b, the constructor argument/setter in Bar. Consider using .enableDefaultValues or .enableDefaultValueForType.
+    // There are default values for b, the constructor argument/setter in Bar. Consider using .enableDefaultValues or .enableDefaultValueOfType.
     //
     // There are default optional values available for b, the constructor argument/setter in Bar. Consider using .enableOptionDefaultsToNone.
     //
@@ -2984,7 +2984,7 @@ a flag:
 
     If you are not sure whether the derivation treats your case as wrapper conversion, [try enabling macro logging](troubleshooting.md#debugging-macros).
 
-If the flag was enabled in the implicit config it can be disabled with `.disbleNonAnyValWrappers`.
+If the flag was enabled in the implicit config it can be disabled with `.disableNonAnyValWrappers`.
 
 !!! example
 
@@ -3743,7 +3743,7 @@ If the computation needs to allow failure, there is `.withSealedSubtypeHandledPa
     }
     ```
     
-    These methods are only aliases and there is no difference in behavior between `.withSealedCaseHandled` and
+    These methods are only aliases and there is no difference in behavior between `.withSealedSubtypeHandled` and
     `.withEnumCaseHandled` - the difference in names exist only for the sake of readability and discoverability.
 
 !!! notice
@@ -4300,7 +4300,7 @@ However, sometimes you might prefer to opt out of such behavior. You can disable
     }
     ```
 
-If the flag was disabled in the implicit config it can be enabled with `.disablePartialUnwrapsOption`:
+If the flag was disabled in the implicit config it can be enabled with `.enablePartialUnwrapsOption`:
 
 !!! example
 
