@@ -1,0 +1,15 @@
+{
+  "extraKnownMarketplaces": {
+    "kubuszok": {
+      "source": {
+        "source": "github",
+        "repo": "kubuszok/agent-skills"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "hearth@kubuszok": true,
+    "kindlings@kubuszok": true
+  }
+}
