@@ -478,7 +478,7 @@ unambiguous what to do:
     pprint.pprintln(
       user.patchUsing(userPatch1)
     )
-    // clears both fields:
+    // ignores updating both fields:
     // expected output:
     // User(name = Some(value = "John"), age = Some(value = 30))
 
@@ -487,7 +487,7 @@ unambiguous what to do:
     pprint.pprintln(
       user.patchUsing(userPatch2)
     )
-    // ignores updating both fields:
+    // updates both fields:
     // expected output:
     // User(name = Some(value = "Jane"), age = Some(value = 25))
     
@@ -631,7 +631,7 @@ If the flag was enabled in the implicit config it can be disabled with `.useLeft
         .useLeftOnLeftInPatch
         .patch
     )
-    // clears both fields:
+    // sets both fields to Left:
     // expected output:
     // User(name = Left(value = "nope"), age = Left(value = "nope"))
     
@@ -664,7 +664,7 @@ unambiguous what to do:
     pprint.pprintln(
       user.patchUsing(userPatch1)
     )
-    // clears both fields:
+    // ignores updating both fields:
     // expected output:
     // User(name = Right(value = "John"), age = Right(value = 30))
 
@@ -673,7 +673,7 @@ unambiguous what to do:
     pprint.pprintln(
       user.patchUsing(userPatch2)
     )
-    // ignores updating both fields:
+    // updates both fields:
     // expected output:
     // User(name = Right(value = "Jane"), age = Right(value = 25))
     
@@ -754,7 +754,7 @@ but it also gives a simple way to append collection to the old value.
         .appendCollectionInPatch
         .patch
     )
-    // ignores updating both fields:
+    // appends to both fields:
     // expected output:
     // UserStats(names = List("John", "Jane"), ages = List(30, 25))
 
@@ -765,7 +765,7 @@ but it also gives a simple way to append collection to the old value.
       pprint.pprintln(
         user.patchUsing(userPatch)
       )
-      // ignores updating both fields:
+      // appends to both fields:
       // expected output:
       // UserStats(names = List("John", "Jane"), ages = List(30, 25))
     }
@@ -802,7 +802,7 @@ If the flag was enabled in the implicit config it can be disabled with `.overrid
         .overrideCollectionInPatch
         .patch
     )
-    // clears both fields:
+    // replaces both fields:
     // expected output:
     // UserStats(names = List("Jane"), ages = List(25))
     
@@ -835,7 +835,7 @@ unambiguous what to do (leave unchanged or replace):
     pprint.pprintln(
       user.patchUsing(userPatch1)
     )
-    // clears both fields:
+    // ignores updating both fields:
     // expected output:
     // UserStats(names = List("John"), ages = List(30))
 
@@ -844,7 +844,7 @@ unambiguous what to do (leave unchanged or replace):
     pprint.pprintln(
       user.patchUsing(userPatch2)
     )
-    // ignores updating both fields:
+    // replaces both fields:
     // expected output:
     // UserStats(names = List("Jane"), ages = List(25))
     

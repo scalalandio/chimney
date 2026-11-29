@@ -176,7 +176,7 @@ All flags and overrides are described in more detail in the [Supported Transform
 | `.withConstructorPartial { (args) => ... }`                                                         | use the [provided function to construct `partial.Result[To]`](supported-transformations.md#types-with-manually-provided-constructors)                                       |
 | `.withConstructorPartialTo(_.toField) { (args) => ... }`                                            | use the [provided function to construct `partial.Result[ToField]`](supported-transformations.md#types-with-manually-provided-constructors)                                  |
 | `.withConstructorPartialTo(_.matchingSome.toField) { (args) => ... }`                               | the same as above (but field is in `Option`)                                                                                                                                |
-| `.withConstructorPartialTo(_.matchingSome.toField) { (args) => ... }`                               | the same as above (but field is in collection)                                                                                                                              |
+| `.withConstructorPartialTo(_.everyItem.toField) { (args) => ... }`                                  | the same as above (but field is in collection)                                                                                                                              |
 | `.withConstructorEither { (args) => ... }`                                                          | use the [provided function to construct `Either[String, To]`](supported-transformations.md#types-with-manually-provided-constructors)                                       |
 | `.withConstructorEitherTo(_.toField) { (args) => ... }`                                             | use the [provided function to construct `Either[String, ToField]`](supported-transformations.md#types-with-manually-provided-constructors)                                  |
 | `.withConstructorEitherTo(_.matchingSome.toField) { (args) => ... }`                                | the same as above (but a field is in `Option`)                                                                                                                              |
@@ -205,10 +205,10 @@ All flags and overrides are described in more detail in the [Supported Transform
 | `.withFieldComputedPartialFrom(_.everyItem.fromField)(_.everyItem.toField, fromField => ...)`       | the same as above (but fields are in collections)                                                                                                                           |
 | `.withSealedSubtypeHandled { (subtype: FromSubtype) => ... }`                                       | when pattern matching on `From`, use the [provided function to handle `FromSubtype`](supported-transformations.md#handling-a-specific-sealed-subtype-with-a-computed-value) |
 | `.withEnumCaseHandled { (subtype: FromSubtype) => ... }`                                            | the same as above                                                                                                                                                           |
-| `.withFieldComputedFrom(_.matching[FromSubtype]) { subtype => ... }`                                | the same as above                                                                                                                                                           |
+| `.withFieldComputedFrom(_.matching[FromSubtype])(to => to, subtype => ...)`                         | the same as above                                                                                                                                                           |
 | `.withSealedSubtypeHandledPartial { (subtype: FromSubtype) => ... }`                                | when pattern matching on `From`, use the [provided function to handle `FromSubtype`](supported-transformations.md#handling-a-specific-sealed-subtype-with-a-computed-value) |
 | `.withEnumCaseHandledPartial { (subtype: FromSubtype) => ... }`                                     | the same as above                                                                                                                                                           |
-| `.withFieldComputedPartialFrom(_.matching[FromSubtype]) { subtype => ... }`                         | the same as above                                                                                                                                                           |
+| `.withFieldComputedPartialFrom(_.matching[FromSubtype])(to => to, subtype => ...)`                  | the same as above                                                                                                                                                           |
 | `.withFieldRenamed(_.fromField, _.toField)`                                                         | use the [`fromField` value to construct `toField`](supported-transformations.md#wiring-the-constructors-parameter-to-its-source-field)                                      |
 | `.withFieldRenamed(_.matchingSome.fromField, _.matchingSome.toField)`                               | the same as above (but fields are in `Option`s)                                                                                                                             |
 | `.withFieldRenamed(_.everyItem.fromField, _.everyItem.toField)`                                     | the same as above (but fields are in collections)                                                                                                                           |
@@ -216,8 +216,8 @@ All flags and overrides are described in more detail in the [Supported Transform
 | `.withEnumCaseRenamed[FromSubtype, ToSubtype]`                                                      | the same as above                                                                                                                                                           |
 | `.withFieldRenamed(_.matching[FromSubtype], _.matching[ToSubtype])`                                 | the same as above                                                                                                                                                           |
 | `.withFieldUnused(_.fromField)`                                                                     | `fromField` should not be used, [`UnusedFieldPolicy` error](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) should be suppressed                    |
-| `.withSealedSubtypeUnmatched[ToSubtype]`                                                            | `ToSubtype` should not be matched, [`UnmatchedSubtypePolicy` error](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) should be suppressed            |
-| `.withEnumCaseUnmatched[ToSubtype]`                                                                 | the same as above should be suppressed                                                                                                                                      |
+| `.withSealedSubtypeUnmatched(_.matching[ToSubtype])`                                                | `ToSubtype` should not be matched, [`UnmatchedSubtypePolicy` error](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) should be suppressed            |
+| `.withEnumCaseUnmatched(_.matching[ToSubtype])`                                                     | the same as above should be suppressed                                                                                                                                      |
 
 !!! example "Providing Transformer flags"
 
@@ -253,8 +253,8 @@ All flags and overrides are described in more detail in the [Supported Transform
 | `.disableBeanGetters`                                         | turn off [Reading from Bean getters](supported-transformations.md#reading-from-bean-getters) (default)                                                                                    |
 | `.enableBeanSetters`                                          | turn on [Writing to Bean setters](supported-transformations.md#writing-to-bean-setters)                                                                                                   |
 | `.disableBeanSetters`                                         | turn off [Writing to Bean setters](supported-transformations.md#writing-to-bean-setters) (default)                                                                                        |
-| `.enableBeanSettersIgnoreUnmatched`                           | turn on [Ignoring unmatched Bean setters](supported-transformations.md#ignoring-unmatched-bean-setters)                                                                                   |
-| `.disableBeanSettersIgnoreUnmatched`                          | turn off [Ignoring unmatched Bean setters](supported-transformations.md#ignoring-unmatched-bean-setters) (default)                                                                        |
+| `.enableIgnoreUnmatchedBeanSetters`                           | turn on [Ignoring unmatched Bean setters](supported-transformations.md#ignoring-unmatched-bean-setters)                                                                                   |
+| `.disableIgnoreUnmatchedBeanSetters`                          | turn off [Ignoring unmatched Bean setters](supported-transformations.md#ignoring-unmatched-bean-setters) (default)                                                                        |
 | `.enableNonUnitBeanSetters`                                   | turn on [Writing to non-`Unit` Bean setters](supported-transformations.md#writing-to-non-unit-bean-setters)                                                                               |
 | `.disableNonUnitBeanSetters`                                  | turn off [Writing to non-`Unit` Bean setters](supported-transformations.md#writing-to-non-unit-bean-setters) (default)                                                                    |
 | `.enableDefaultValues`                                        | turn on [Allowing fallback to the constructor's default values](supported-transformations.md#allowing-fallback-to-the-constructors-default-values)                                        |
@@ -276,8 +276,8 @@ All flags and overrides are described in more detail in the [Supported Transform
 | `.disableCollectionFallbackMerge`                             | turn off [merging `collections with `++`](supported-transformations.md#merging-collection-with-collection-into-collection) (default)                                                      |
 | `.enableUnusedFieldPolicyCheck(FailOnIgnoredSourceVal)`       | turn on [Checking for unused fields](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) to fail on unused                                                            |
 | `.disableUnusedFieldPolicyCheck`                              | turn off [Checking for unused fields](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) (default)                                                                   |
-| `.enableUnmatchedSubtypePolicy(FailOnUnmatchedTargetSubtype)` | turn on [Checking for unmatched subtypes](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) to fail on unmatched                                                    |
-| `.disableUnmatchedSubtypePolicy`                              | turn off [Checking for unmatched subtypes](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) (default)                                                              |
+| `.enableUnmatchedSubtypePolicyCheck(FailOnUnmatchedTargetSubtype)` | turn on [Checking for unmatched subtypes](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) to fail on unmatched                                                    |
+| `.disableUnmatchedSubtypePolicyCheck`                         | turn off [Checking for unmatched subtypes](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) (default)                                                              |
 | `.enableImplicitConflictResolution(PreferTotalTransformer)`   | turn on [Resolving priority of implicit Total vs Partial Transformers](supported-transformations.md#resolving-priority-of-implicit-total-vs-partial-transformers) to Total Transformers   |
 | `.enableImplicitConflictResolution(PreferPartialTransformer)` | turn on [Resolving priority of implicit Total vs Partial Transformers](supported-transformations.md#resolving-priority-of-implicit-total-vs-partial-transformers) to Partial Transformers |
 | `.disableImplicitConflictResolution`                          | turn off [Resolving priority of implicit Total vs Partial Transformers](supported-transformations.md#resolving-priority-of-implicit-total-vs-partial-transformers) (default)              |
@@ -399,20 +399,20 @@ Before writing one, it's worth knowing that:
 
     // Here, we're providing Transformers with the ability to .map F[_]/.traverse F[_] into partial.Result,
     // such impliclit allows us to use .everyItem in customizations of F[value] transformation.
-    implicit def outerTransformer[A, B]: integration.TotalOuterTransformer[F[A], F[B], A, B] =
+    implicit def outerTransformer[A, B]: integrations.TotalOuterTransformer[F[A], F[B], A, B] =
       new integrations.TotalOuterTransformer[F[A], F[B], A, B] {
         /** Converts the outer type when the conversion of inner types turn out to be total. */
         def transformWithTotalInner(inner: F[A], f: A => B): F[B] = ...
         /** Converts the outer type when the conversion of inner types turn out to be partial. */
-        def transformWithPartialInner(inner: F[A], failFast: Boolean, f: A => partial.Result[B]): partia.Result[F[B]] = ...
+        def transformWithPartialInner(inner: F[A], failFast: Boolean, f: A => partial.Result[B]): partial.Result[F[B]] = ...
       }
 
     // Here', we're providing Transformer with the ability to convert into MyOwnCollection[A]
     // from any other collection (whose items can be converted to A), convert from MyOwnCollection[A]
     // (when every item can be converted to the target collection's type), and customize the
     // transformation between the collections using .everyItem.
-    implicit def buildIterable[A]: integration.TotallyBuildIterable[MyOwnCollection[A], A] =
-      new integration.TotallyBuildIterable[MyOwnCollection[A], A] {
+    implicit def buildIterable[A]: integrations.TotallyBuildIterable[MyOwnCollection[A], A] =
+      new integrations.TotallyBuildIterable[MyOwnCollection[A], A] {
         /** Factory of the `Collection` */
         def totalFactory: Factory[A, MyOwnCollection[A]] = ...
         /** Creates [[Iterator]] for the `Collection`. */
@@ -420,8 +420,8 @@ Before writing one, it's worth knowing that:
       }
 
     // Like above, but additionally allows working with .everyMapKey/.everyMapValue.
-    implicit def buildMap[K, V]: integration.TotallyBuildMap[MyOwnMap[K, V], K, V] =
-      new integration.TotallyBuildMap[MyOwnMap[K, V], K, V] {
+    implicit def buildMap[K, V]: integrations.TotallyBuildMap[MyOwnMap[K, V], K, V] =
+      new integrations.TotallyBuildMap[MyOwnMap[K, V], K, V] {
         /** Factory of the `Collection` */
         def totalFactory: Factory[(K, V), MyOwnMap[K, V]] = ...
         /** Creates [[Iterator]] for the `Collection`. */
@@ -482,20 +482,20 @@ Before writing one, it's worth knowing that:
 
     // Here, we're providing Transformers with the ability to .map F[_]/.traverse F[_] into partial.Result,
     // such implicit allows us to use .everyItem in customizations of F[value] transformation.
-    implicit def outerTransformer[A, B]: integration.PartialOuterTransformer[F[A], F[B], A, B] =
+    implicit def outerTransformer[A, B]: integrations.PartialOuterTransformer[F[A], F[B], A, B] =
       new integrations.PartialOuterTransformer[F[A], F[B], A, B] {
         /** Converts the outer type when the conversion of inner types turn out to be total. */
-        def transformWithTotalInner(inner: F[A], failFast: Boolean,f: A => B): partia.Result[F[B]] = ...
+        def transformWithTotalInner(inner: F[A], failFast: Boolean,f: A => B): partial.Result[F[B]] = ...
         /** Converts the outer type when the conversion of inner types turn out to be partial. */
-        def transformWithPartialInner(inner: F[A], failFast: Boolean, f: A => partial.Result[B]): partia.Result[F[B]] = ...
+        def transformWithPartialInner(inner: F[A], failFast: Boolean, f: A => partial.Result[B]): partial.Result[F[B]] = ...
       }
 
     // Here', we're providing Transformer with the ability to convert into MyOwnCollection[A]
     // from any other collection (whose items can be converted to A), convert from MyOwnCollection[A]
     // (when every item can be converted to the target collection's type), and customize the
     // transformation between the collections using .everyItem.
-    implicit def buildIterable[A]: integration.TotallyBuildIterable[MyOwnCollection[A], A] =
-      new integration.TotallyBuildIterable[MyOwnCollection[A], A] {
+    implicit def buildIterable[A]: integrations.PartiallyBuildIterable[MyOwnCollection[A], A] =
+      new integrations.PartiallyBuildIterable[MyOwnCollection[A], A] {
         /** Factory of the `Collection`, validated with [[partial.Result]]. */
         def partialFactory: Factory[A, partial.Result[MyOwnCollection[A]]] = ...
         /** Creates [[Iterator]] for the `Collection`. */
@@ -503,8 +503,8 @@ Before writing one, it's worth knowing that:
       }
 
     // Like above, but additionally allows working with .everyMapKey/.everyMapValue.
-    implicit def buildMap[K, V]: integration.PartiallyBuildMap[MyOwnMap[K, V], K, V] =
-      new integration.PartiallyBuildMap[MyOwnMap[K, V], K, V] {
+    implicit def buildMap[K, V]: integrations.PartiallyBuildMap[MyOwnMap[K, V], K, V] =
+      new integrations.PartiallyBuildMap[MyOwnMap[K, V], K, V] {
         /** Factory of the `Collection`, validated with [[partial.Result]]. */
         def partialFactory: Factory[(K, V), partial.Result[MyOwnMap[K, V]]] = ...
         /** Creates [[Iterator]] for the `Collection`. */

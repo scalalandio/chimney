@@ -775,7 +775,7 @@ class TotalTransformerProductSpec extends ChimneySpec {
         "io.scalaland.chimney.fixtures.products.Defaults.Target",
         "  x: scala.Int - no accessor named x in source type io.scalaland.chimney.fixtures.products.Defaults.Source",
         "  y: java.lang.String - no accessor named y in source type io.scalaland.chimney.fixtures.products.Defaults.Source",
-        "There are default values for x, y, constructor arguments/setters in io.scalaland.chimney.fixtures.products.Defaults.Target. Consider using .enableDefaultValues or .enableDefaultValueForType.",
+        "There are default values for x, y, constructor arguments/setters in io.scalaland.chimney.fixtures.products.Defaults.Target. Consider using .enableDefaultValues or .enableDefaultValueOfType.",
         "Consult https://chimney.readthedocs.io for usage examples."
       )
 
@@ -784,7 +784,7 @@ class TotalTransformerProductSpec extends ChimneySpec {
         "io.scalaland.chimney.fixtures.products.Defaults.Target",
         "  x: scala.Int - no accessor named x in source type io.scalaland.chimney.fixtures.products.Defaults.Source",
         "  y: java.lang.String - no accessor named y in source type io.scalaland.chimney.fixtures.products.Defaults.Source",
-        "There are default values for x, y, constructor arguments/setters in io.scalaland.chimney.fixtures.products.Defaults.Target. Consider using .enableDefaultValues or .enableDefaultValueForType.",
+        "There are default values for x, y, constructor arguments/setters in io.scalaland.chimney.fixtures.products.Defaults.Target. Consider using .enableDefaultValues or .enableDefaultValueOfType.",
         "Consult https://chimney.readthedocs.io for usage examples."
       )
 
@@ -959,13 +959,13 @@ class TotalTransformerProductSpec extends ChimneySpec {
         "io.scalaland.chimney.fixtures.products.Defaults.Target",
         "  x: scala.Int - no accessor named x in source type io.scalaland.chimney.fixtures.products.Defaults.Source",
         "  y: java.lang.String - no accessor named y in source type io.scalaland.chimney.fixtures.products.Defaults.Source",
-        "There are default values for x, y, constructor arguments/setters in io.scalaland.chimney.fixtures.products.Defaults.Target. Consider using .enableDefaultValues or .enableDefaultValueForType.",
+        "There are default values for x, y, constructor arguments/setters in io.scalaland.chimney.fixtures.products.Defaults.Target. Consider using .enableDefaultValues or .enableDefaultValueOfType.",
         "Consult https://chimney.readthedocs.io for usage examples."
       )
     }
   }
 
-  group("flag .enableDefaultValueForType[A]") {
+  group("flag .enableDefaultValueOfType[A]") {
 
     // "should be disabled by default" - done in enableDefaultValues
 
@@ -979,7 +979,7 @@ class TotalTransformerProductSpec extends ChimneySpec {
         "io.scalaland.chimney.fixtures.products.Defaults.Target",
         "  x: scala.Int - no accessor named x in source type io.scalaland.chimney.fixtures.products.Defaults.Source",
         "  y: java.lang.String - no accessor named y in source type io.scalaland.chimney.fixtures.products.Defaults.Source",
-        "There are default values for x, y, constructor arguments/setters in io.scalaland.chimney.fixtures.products.Defaults.Target. Consider using .enableDefaultValues or .enableDefaultValueForType.",
+        "There are default values for x, y, constructor arguments/setters in io.scalaland.chimney.fixtures.products.Defaults.Target. Consider using .enableDefaultValues or .enableDefaultValueOfType.",
         "Consult https://chimney.readthedocs.io for usage examples."
       )
     }
@@ -1136,7 +1136,7 @@ class TotalTransformerProductSpec extends ChimneySpec {
     }
   }
 
-  group("flag .disableDefaultValueForType[A]") {
+  group("flag .disableDefaultValueOfType[A]") {
 
     test("should disable globally enabled .enableDefaultValues") {
       import products.Defaults.*
@@ -1157,7 +1157,7 @@ class TotalTransformerProductSpec extends ChimneySpec {
         "io.scalaland.chimney.fixtures.products.Defaults.Target",
         "  x: scala.Int - no accessor named x in source type io.scalaland.chimney.fixtures.products.Defaults.Source",
         "  y: java.lang.String - no accessor named y in source type io.scalaland.chimney.fixtures.products.Defaults.Source",
-        "There are default values for x, y, constructor arguments/setters in io.scalaland.chimney.fixtures.products.Defaults.Target. Consider using .enableDefaultValues or .enableDefaultValueForType.",
+        "There are default values for x, y, constructor arguments/setters in io.scalaland.chimney.fixtures.products.Defaults.Target. Consider using .enableDefaultValues or .enableDefaultValueOfType.",
         "Consult https://chimney.readthedocs.io for usage examples."
       )
     }

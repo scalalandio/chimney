@@ -177,14 +177,14 @@ libraryDependencies += "io.scalaland" %%% "chimney-protobufs" % "{{ chimney_vers
 ```
 
 Since `2.0.0` having the artifact on the classpath is enough for the ScalaPB well-known types (`wrappers.*Value`,
-`ByteString`, `Timestamp`). The import:
+`ByteString`, `Timestamp`, `Duration`, `Empty`). The import:
 
 ```scala
 import io.scalaland.chimney.protobufs._
 ```
 
-is only needed for the remaining utilities (`Empty`, the `Duration` family, empty `oneof` handling,
-`UnrecognizedEnum`, `DefaultValue[UnknownFieldSet]`).
+is only needed for the remaining utilities (empty `oneof` handling, `UnrecognizedEnum`,
+`DefaultValue[UnknownFieldSet]`).
 
 !!! tip
 

@@ -78,10 +78,10 @@ configuration into macros.
 
 !!! notice
 
-    `-Xmacro-settings:...` is comma-separated, so if you want to pass multiple options, then either
-    
-      * provide this option more than once (`-Xmacro-settings:option-a -Xmacro-settings:option-b`)
-      * provide this option one separating then with a coma (`-Xmacro-settings:option-a,option-b`)
+    If you want to pass multiple options, provide this option more than once
+    (`-Xmacro-settings:option-a -Xmacro-settings:option-b`). Avoid joining several options with a comma
+    (`-Xmacro-settings:option-a,option-b`): Scala 3 splits such a value on commas while Scala 2 does not, so it is not
+    portable (see also [Derivation policy](#derivation-policy-restricting-where-derivation-may-happen)).
 
 As you can see `Transformer`'s flags have the prefix `chimney.transformer.`:
 
@@ -95,8 +95,8 @@ As you can see `Transformer`'s flags have the prefix `chimney.transformer.`:
 | `.disableBeanGetters`                                         | `chimney.transformer.BeanGetters=false`                                   | turn off [Reading from Bean getters](supported-transformations.md#reading-from-bean-getters) (default)                                                                                    |
 | `.enableBeanSetters`                                          | `chimney.transformer.BeanSetters=true`                                    | turn on [Writing to Bean setters](supported-transformations.md#writing-to-bean-setters)                                                                                                   |
 | `.disableBeanSetters`                                         | `chimney.transformer.BeanSetters=false`                                   | turn off [Writing to Bean setters](supported-transformations.md#writing-to-bean-setters) (default)                                                                                        |
-| `.enableBeanSettersIgnoreUnmatched`                           | `chimney.transformer.BeanSettersIgnoreUnmatched=true`                     | turn on [Ignoring unmatched Bean setters](supported-transformations.md#ignoring-unmatched-bean-setters)                                                                                   |
-| `.disableBeanSettersIgnoreUnmatched`                          | `chimney.transformer.BeanSettersIgnoreUnmatched=false`                    | turn off [Ignoring unmatched Bean setters](supported-transformations.md#ignoring-unmatched-bean-setters) (default)                                                                        |
+| `.enableIgnoreUnmatchedBeanSetters`                           | `chimney.transformer.BeanSettersIgnoreUnmatched=true`                     | turn on [Ignoring unmatched Bean setters](supported-transformations.md#ignoring-unmatched-bean-setters)                                                                                   |
+| `.disableIgnoreUnmatchedBeanSetters`                          | `chimney.transformer.BeanSettersIgnoreUnmatched=false`                    | turn off [Ignoring unmatched Bean setters](supported-transformations.md#ignoring-unmatched-bean-setters) (default)                                                                        |
 | `.enableNonUnitBeanSetters`                                   | `chimney.transformer.NonUnitBeanSetters=true`                             | turn on [Writing to non-`Unit` Bean setters](supported-transformations.md#writing-to-non-unit-bean-setters)                                                                               |
 | `.disableNonUnitBeanSetters`                                  | `chimney.transformer.NonUnitBeanSetters=false`                            | turn off [Writing to non-`Unit` Bean setters](supported-transformations.md#writing-to-non-unit-bean-setters) (default)                                                                    |
 | `.enableDefaultValues`                                        | `chimney.transformer.DefaultValues=true`                                  | turn on [Allowing fallback to the constructor's default values](supported-transformations.md#allowing-fallback-to-the-constructors-default-values)                                        |
@@ -118,8 +118,8 @@ As you can see `Transformer`'s flags have the prefix `chimney.transformer.`:
 | `.disableCollectionFallbackMerge`                             | `chimney.transformer.CollectionFallbackMerge=none`                        | turn off [merging `collections with `++`](supported-transformations.md#merging-collection-with-collection-into-collection) (default)                                                      |
 | `.enableUnusedFieldPolicyCheck(FailOnIgnoredSourceVal)`       | `chimney.transformer.UnusedFieldPolicy=FailOnIgnoredSourceVal`            | turn on [Checking for unused fields](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) to fail on unused                                                            |
 | `.disableUnusedFieldPolicyCheck`                              | `chimney.transformer.UnusedFieldPolicy=none`                              | turn off [Checking for unused fields](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) (default)                                                                   |
-| `.enableUnmatchedSubtypePolicy(FailOnUnmatchedTargetSubtype)` | `chimney.transformer.UnmatchedSubtypePolicy=FailOnUnmatchedTargetSubtype` | turn on [Checking for unmatched subtypes](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) to fail on unmatched                                                    |
-| `.disableUnmatchedSubtypePolicy`                              | `chimney.transformer.UnmatchedSubtypePolicy=none`                         | turn off [Checking for unmatched subtypes](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) (default)                                                              |
+| `.enableUnmatchedSubtypePolicyCheck(FailOnUnmatchedTargetSubtype)` | `chimney.transformer.UnmatchedSubtypePolicy=FailOnUnmatchedTargetSubtype` | turn on [Checking for unmatched subtypes](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) to fail on unmatched                                                    |
+| `.disableUnmatchedSubtypePolicyCheck`                         | `chimney.transformer.UnmatchedSubtypePolicy=none`                         | turn off [Checking for unmatched subtypes](cookbook.md#checking-for-unused-source-fieldsunmatched-target-subtypes) (default)                                                              |
 | `.enableImplicitConflictResolution(PreferTotalTransformer)`   | `chimney.transformer.ImplicitConflictResolution=PreferTotalTransformer`   | turn on [Resolving priority of implicit Total vs Partial Transformers](supported-transformations.md#resolving-priority-of-implicit-total-vs-partial-transformers) to Total Transformers   |
 | `.enableImplicitConflictResolution(PreferPartialTransformer)` | `chimney.transformer.ImplicitConflictResolution=PreferPartialTransformer` | turn on [Resolving priority of implicit Total vs Partial Transformers](supported-transformations.md#resolving-priority-of-implicit-total-vs-partial-transformers) to Partial Transformers |
 | `.disableImplicitConflictResolution`                          | `chimney.transformer.ImplicitConflictResolution=none`                     | turn off [Resolving priority of implicit Total vs Partial Transformers](supported-transformations.md#resolving-priority-of-implicit-total-vs-partial-transformers) (default)              |
@@ -835,8 +835,9 @@ available, while automatic derivation is provided directly by the `Transformer`,
 companions:
 
   - if you `import io.scalaland.chimney.syntax._` it will expose only extension
-    methods working with type classes (`Transformer`, `PartialTransformer` and `Patcher`),
-    but with no derivation
+    methods working with type classes (`Transformer`, `PartialTransformer` and `Patcher`). On 2.x these methods
+    still derive an instance when none is in scope, because the derivation is an implicit in the type classes'
+    companions
 
   - on 1.x, `import io.scalaland.chimney.auto._` provided implicit instances generated through derivation. This
     separate import does not exist on 2.x.
@@ -863,7 +864,7 @@ companions:
         ```scala
         from.into[To].transform
         from.intoPartial[To].transform
-        from.using[To].patch
+        obj.using(patch).patch
         ```
 
     At the first glance, all they do is generate a customized type class before calling it, but
@@ -1151,14 +1152,14 @@ or `Codec` (for bidirectional conversion which always succeeds in one way, but m
     object Dto {
       implicit val codec: Codec[Domain, Dto] = Codec.derive
       // Provides:
-      // - codec.encode: Transformer[Foo, Bar]
-      // - codec.decode: PartialTransformer[Bar, Foo]
+      // - codec.encode: Transformer[Domain, Dto]
+      // - codec.decode: PartialTransformer[Dto, Domain]
       // both automatically unpacked when using the DSL.
     }
     ```
 
 Both `Iso` and `Codec` are only available through semiautomatic derivation. Currently, they only provide
-`withFieldRenamed` value override and flags overrides. 
+`withFieldRenamed`, `withSealedSubtypeRenamed`/`withEnumCaseRenamed` overrides and flags overrides. 
 
 ## Adapting existing type class instances
 
@@ -2100,8 +2101,8 @@ wrapping done by sealed traits' cases in `oneof` values.
     (discovered via `ServiceLoader`), so support for the ScalaPB well-known types - the `wrappers.*Value` types,
     `ByteString` and `Timestamp` - works as soon as the artifact is **on the compile classpath**, without any import.
 
-    The `import io.scalaland.chimney.protobufs._` is still needed for: `Empty`, the `Duration` family, empty
-    `oneof` handling (`GeneratedOneof`/`GeneratedSealedOneof`), `UnrecognizedEnum` handling and
+    The same extension also handles `Empty` and the `Duration` family. The `import io.scalaland.chimney.protobufs._`
+    is still needed only for: empty `oneof` handling (`GeneratedOneof`/`GeneratedSealedOneof`), `UnrecognizedEnum` handling and
     `DefaultValue[UnknownFieldSet]` - see [Built-in ScalaPB types](#build-in-scalapb-types) for the exact split.
 
 ### `UnknownFieldSet`
@@ -3156,7 +3157,7 @@ classes.
     
     val foo = Foo(
       bar = Some(
-        Baz(
+        Bar(
           baz = List(
             Baz(a = 1, b = "a", c = 10.0),
             Baz(a = 2, b = "b", c = 20.0)
@@ -4572,7 +4573,8 @@ A [Hearth macro extension](#hearth-macro-extensions) can only describe a type's 
     different types - more general than `TotalOuterTransformer`/`PartialOuterTransformer`, which allow a single inner
     type).
 
-For these, Chimney `2.0.0` provides its **own** engine-aware SPI: `io.scalaland.chimney.integrations.ChimneyMacroExtension`.
+For these, Chimney provides its **own** engine-aware SPI: `io.scalaland.chimney.integrations.ChimneyMacroExtension`
+(introduced in `2.0.0` as internal, public since `2.1.1`).
 Like a Hearth std extension it is registered via `ServiceLoader` (here through
 `META-INF/services/io.scalaland.chimney.integrations.ChimneyMacroExtension`), loaded from a **separate, pre-compiled
 artifact**, and needs no import from your users. Unlike a Hearth std extension, it registers **handlers** that are asked
