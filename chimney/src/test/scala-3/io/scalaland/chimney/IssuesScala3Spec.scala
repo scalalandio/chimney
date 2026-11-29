@@ -158,4 +158,24 @@ class IssuesScala3Spec extends ChimneySpec {
       1.transformInto[Option[MyInt]] ==> Some(MyInt(1))
     }
   }
+
+  group("fix issue #998 (non-public enums)") {
+    import io.scalaland.chimney.fixtures.issue998.*
+
+    test("private[pkg] enum derived inside the enum") {
+      ColorDto.Red.toDomain ==> Color.Red
+      ColorDto.Blue.toDomain ==> Color.Blue
+    }
+
+    test("private[pkg] enum derived inside the package") {
+      ColorDto.Red.transformInto[Color] ==> Color.Red
+      Color.Blue.transformInto[ColorDto] ==> ColorDto.Blue
+      ColorDto.Blue.transformIntoPartial[Color].asOption ==> Some(Color.Blue)
+    }
+
+    test("private enum derived inside its enclosing object") {
+      secretRoundTrip(shown = true) ==> "Shown"
+      secretRoundTrip(shown = false) ==> "Hidden"
+    }
+  }
 }

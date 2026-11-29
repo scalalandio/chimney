@@ -166,14 +166,17 @@ private[compiletime] trait ProductTypes { this: ChimneyDefinitions & hearth.Macr
       !Type.isPrimitive[A] && !(A <:< StringType) && Type.isClass[A] && !Type.isAbstract[A] &&
         unambiguousConstructorOf[A].isDefined
 
-    /** Publicly referencable singleton value (case object, plain object, parameterless Scala 3 enum case, Java enum
-      * value, Scala Enumeration value, stable term ref) - Hearth's `SingletonValue` semantics, gated on availability so
-      * that the generated reference compiles at every expansion site.
+    /** Singleton value referencable at the call site (case object, plain object, parameterless Scala 3 enum case, Java
+      * enum value, Scala Enumeration value, stable term ref) - Hearth's `SingletonValue` semantics, gated on
+      * availability so that the generated reference compiles where the macro expands.
+      *
+      * `AtCallSite`, not `Everywhere`: the derived code is spliced at the call site, so a `private`/`private[pkg]`
+      * singleton is fine as long as the call site can see it (#998 - a parameterless case of a `private[pkg] enum`).
       */
     private[datatypes] def parseSingleton[A](implicit A0: Type[A]): Option[SingletonValue[A]] =
       parseSingletonImpl(dealiasedType(A0))
     private def parseSingletonImpl[A](implicit A: Type[A]): Option[SingletonValue[A]] =
-      SingletonValue.unapply(A).filter(_ => Type.isAvailable[A](Everywhere))
+      SingletonValue.unapply(A).filter(_ => Type.isAvailable[A](AtCallSite))
 
     private type CachedExtraction[A] = Option[Product.Extraction[A]]
     private val extractionCache = new Type.Cache[CachedExtraction]
