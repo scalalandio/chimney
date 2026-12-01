@@ -22,9 +22,9 @@ object versions {
 
   // Dependencies.
   // Keep in sync with the Hearth version kindlingsCatsIntegration depends on (one Hearth version on every classpath).
-  val hearth = "0.4.5-38-g67ea998-SNAPSHOT"
+  val hearth = "0.4.6"
   val cats = "2.13.0"
-  val kindlingsCatsIntegration = "0.4.0-234-gf924f43-SNAPSHOT"
+  val kindlingsCatsIntegration = "0.4.1"
   val kindProjector = "0.13.4"
   val munit = "1.3.6"
   val scalaCollectionCompat = "2.14.0"
