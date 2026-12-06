@@ -16,6 +16,10 @@ When an agent can access a Scala workspace, use [Metals](https://scalameta.org/m
 [Model Context Protocol](https://modelcontextprotocol.io/) so it can inspect compiler errors rather than guessing whether
 a transformation compiles.
 
+- Coding agents: the `chimney` plugin of the [Scalaland agent-skills marketplace](https://github.com/scalalandio/agent-skills)
+  (`/plugin install chimney@scalaland` in Claude Code; also for Codex, Cursor, OpenCode, Gemini CLI, ...) packages these
+  docs as task-focused skills.
+
 ## Documentation
 
 - [Quickstart](quickstart/): Installation, basic transformations, integrations, and supported Scala platforms
