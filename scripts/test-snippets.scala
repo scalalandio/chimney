@@ -1,6 +1,6 @@
 //> using scala 3.9.0
 //> using jvm 26
-//> using dep com.kubuszok::scala-cli-md-spec:0.3.0-SNAPSHOT
+//> using dep com.kubuszok::scala-cli-md-spec:0.3.0
 //> using dep org.tomlj:tomlj:2.2.0
 
 import com.kubuszok.scalaclimdspec.*
