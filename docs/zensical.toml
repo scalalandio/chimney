@@ -1,0 +1,131 @@
+[project]
+site_name = "Chimney documentation"
+repo_url = "https://github.com/scalalandio/chimney"
+edit_uri = "edit/master/docs/docs/"
+docs_dir = "docs"
+
+copyright = """
+<div style="color: var(--md-footer-fg-color--lighter)">
+Copyright © 2017—2026, <a href="https://scalaland.io" target="_blank" rel="noopener">Scalaland.io</a>.<br />
+Chimney is FOSS licensed under Apache 2.0<br />
+<br />
+Documentation made with <a href="https://zensical.org" target="_blank" rel="noopener">Zensical</a>, hosted on <a href="https://readthedocs.org/" target="_blank" rel="noopener">Read the Docs</a>
+</div>
+"""
+
+[project.validation]
+invalid_links = true
+invalid_link_anchors = true
+
+[project.theme]
+variant = "classic"
+language = "en"
+logo = "assets/images/logo.svg"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "content.code.select",
+  "content.tooltips",
+  "navigation.expand",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.instant.progress",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tracking",
+  "navigation.tabs",
+  "navigation.tabs.sticky",
+  "search.highlight",
+  "search.suggest",
+  "toc.integrate",
+]
+
+[project.theme.icon]
+repo = "fontawesome/brands/github"
+
+[project.theme.font]
+code = "Fira Code"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+[project.theme.palette.toggle]
+icon = "material/brightness-auto"
+name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "red"
+[project.theme.palette.toggle]
+icon = "material/brightness-7"
+name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "black"
+[project.theme.palette.toggle]
+icon = "material/brightness-4"
+name = "Switch to system preference"
+
+nav = [
+  { "Welcome" = "index.md" },
+  { "Quick Start" = "quickstart.md" },
+  { "Supported Transformations" = "supported-transformations.md" },
+  { "Supported Patching" = "supported-patching.md" },
+  { "Cookbook" = "cookbook.md" },
+  { "Troubleshooting" = "troubleshooting.md" },
+  { "Cheat Sheet" = "cheatsheet.md" },
+  { "Under the Hood" = "under-the-hood.md" },
+  { "Benchmarks" = "benchmarks.md" },
+]
+
+[project.markdown_extensions]
+admonition = {}
+"pymdownx.details" = {}
+"pymdownx.superfences" = {}
+"pymdownx.highlight" = { anchor_linenums = true, line_spans = "__span", pygments_lang_class = true, use_pygments = true }
+"pymdownx.inlinehilite" = {}
+"pymdownx.snippets" = {}
+
+[project.plugins.macros]
+module_name = "main"
+
+[project.plugins.search]
+
+[project.extra]
+generator = false
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/scalalandio/chimney"
+
+[[project.extra.social]]
+icon = "fontawesome/solid/book-bookmark"
+link = "https://index.scala-lang.org/scalalandio/chimney"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/twitter"
+link = "https://twitter.com/scalaland"
+
+[project.extra.scala]
+"2_12" = "2.12.21"
+"2_13" = "2.13.18"
+"3" = "3.9.0"
+
+[project.extra.libraries]
+cats = "2.13.0"
+# Keep in sync with sbt-scalajs in project/plugins.sbt: scripts/test-snippets.scala links Scala.js snippets with
+# this Scala.js CLI version, since scala-cli's default one can be too old to read the IR Chimney is built with.
+scala_js = "1.23.0"
+kindlings = "0.4.0"
+scala_automapper = "0.7.0"
+henkan = "0.6.5"
+ducktape = "0.2.9"
+pprint = "0.9.0"
+quicklens = "1.9.12"
+enumeratum = "1.9.0"
+enumz = "1.2.0"
+
+[project.extra.local]
+tag = "latest" # used as git.tag fallback in the build environment
