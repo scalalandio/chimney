@@ -4,6 +4,18 @@ repo_url = "https://github.com/scalalandio/chimney"
 edit_uri = "edit/master/docs/docs/"
 docs_dir = "docs"
 
+nav = [
+  { "Welcome" = "index.md" },
+  { "Quick Start" = "quickstart.md" },
+  { "Supported Transformations" = "supported-transformations.md" },
+  { "Supported Patching" = "supported-patching.md" },
+  { "Cookbook" = "cookbook.md" },
+  { "Troubleshooting" = "troubleshooting.md" },
+  { "Cheat Sheet" = "cheatsheet.md" },
+  { "Under the Hood" = "under-the-hood.md" },
+  { "Benchmarks" = "benchmarks.md" },
+]
+
 copyright = """
 <div style="color: var(--md-footer-fg-color--lighter)">
 Copyright © 2017—2026, <a href="https://scalaland.io" target="_blank" rel="noopener">Scalaland.io</a>.<br />
@@ -67,18 +79,6 @@ primary = "black"
 [project.theme.palette.toggle]
 icon = "material/brightness-4"
 name = "Switch to system preference"
-
-nav = [
-  { "Welcome" = "index.md" },
-  { "Quick Start" = "quickstart.md" },
-  { "Supported Transformations" = "supported-transformations.md" },
-  { "Supported Patching" = "supported-patching.md" },
-  { "Cookbook" = "cookbook.md" },
-  { "Troubleshooting" = "troubleshooting.md" },
-  { "Cheat Sheet" = "cheatsheet.md" },
-  { "Under the Hood" = "under-the-hood.md" },
-  { "Benchmarks" = "benchmarks.md" },
-]
 
 [project.markdown_extensions]
 admonition = {}
