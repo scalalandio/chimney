@@ -1,48 +1,47 @@
 //> using scala 3.9.0
-//> using dep com.kubuszok::scala-cli-md-spec:0.2.1
-//> using dep org.virtuslab::scala-yaml:0.3.3
+//> using jvm 26
+//> using dep com.kubuszok::scala-cli-md-spec:0.3.0-SNAPSHOT
+//> using dep org.tomlj:tomlj:2.2.0
 
 import com.kubuszok.scalaclimdspec.*
 import java.io.File
-import java.nio.file.Files
+import java.nio.file.Paths
 import scala.collection.immutable.ListMap
-import scala.util.{Try, Using}
+import scala.jdk.CollectionConverters.*
 import scala.util.chaining.*
 
 // Chimney-specific configuration
 
-case class MkDocsConfig(extra: Map[String, String])
-object MkDocsConfig {
+case class ZensicalConfig(extra: Map[String, String])
+object ZensicalConfig {
 
-  def parse(cfgFile: File): Either[String, MkDocsConfig] = {
-    import org.virtuslab.yaml.*
+  /** Reads `[project.extra]` from zensical.toml and flattens it into dotted keys (nested tables) and `[i]` indices
+    * (arrays), e.g. `scala.2_13`, `libraries.scala_js`, so that `{{ scala.2_13 }}`-style macros used in the
+    * markdown can be interpolated into snippets.
+    */
+  def parse(cfgFile: File): Either[String, ZensicalConfig] = {
+    import org.tomlj.Toml
     def decode(any: Any): Map[String, String] = any match {
-      case map: Map[?, ?] =>
-        map.flatMap {
-          case (k, v: Map[?, ?]) => decode(v).map { case (k2, v2) => s"$k.$k2" -> v2 }
-          case (k, v: List[?])   => decode(v).map { case (k2, v2) => s"$k.$k2" -> v2 }
-          case (k, v)            => Map(k.toString -> v.toString)
+      case table: org.tomlj.TomlTable =>
+        table.keySet().asScala.toList.flatMap { k =>
+          decode(table.get(k)).map { case (k2, v) => if k2.isEmpty then k -> v else s"$k.$k2" -> v }
         }.toMap
-      case list: List[?] =>
-        list.zipWithIndex.flatMap {
-          case (i: Map[?, ?], idx) => decode(i).map { case (k, v) => s"[$idx].$k" -> v }
-          case (i: List[?], idx)   => decode(i).map { case (k, v) => s"[$idx].$k" -> v }
-          case (i, idx)            => Map(s"[$idx]" -> i.toString)
+      case array: org.tomlj.TomlArray =>
+        array.toList().asScala.toList.zipWithIndex.flatMap {
+          case (i, idx) => decode(i).map { case (k2, v) => if k2.isEmpty then s"[$idx]" -> v else s"[$idx].$k2" -> v }
         }.toMap
-      case _ => throw new IllegalArgumentException(s"$any is not an expected YAML")
+      case other => Map("" -> other.toString)
     }
     for {
-      cfgStr <- Using(io.Source.fromFile(cfgFile))(_.getLines().toList.mkString("\n")).toEither.left
-        .map(_.getMessage())
-      cfgRaw <- cfgStr.as[Any].left.map(_.toString)
-      extra <- Try(decode(cfgRaw.asInstanceOf[Map[Any, Any]].apply("extra"))).toEither.left.map(_.getMessage)
-    } yield MkDocsConfig(extra)
+      parsed <- scala.util.Try(Toml.parse(Paths.get(cfgFile.getAbsolutePath()))).toEither.left.map(_.toString)
+      extra <- scala.util.Try(decode(parsed.getTable("project").getTable("extra"))).toEither.left.map(_.toString)
+    } yield ZensicalConfig(extra)
   }
 }
 
 class ChimneyExtendedRunner(runner: Runner)(
     chimneyVersion: String,
-    mkDocsCfg: MkDocsConfig
+    zensicalCfg: ZensicalConfig
 ) extends Runner {
 
   private val defaultScalaVersion = "2.13.18"
@@ -51,9 +50,9 @@ class ChimneyExtendedRunner(runner: Runner)(
   // newer Scala.js (the version Chimney's JS artifacts are built with). Link with the matching CLI - JVM and Native
   // snippets ignore this flag.
   override val extraScalaCliArgs: Vector[String] =
-    runner.extraScalaCliArgs ++ Vector("--js-cli-version", mkDocsCfg.extra("libraries.scala_js"))
+    runner.extraScalaCliArgs ++ Vector("--js-cli-version", zensicalCfg.extra("libraries.scala_js"))
 
-  private val replacePatterns = (mkDocsCfg.extra + (raw"chimney_version\(\)" -> chimneyVersion)).map { case (k, v) =>
+  private val replacePatterns = (zensicalCfg.extra + (raw"chimney_version\(\)" -> chimneyVersion)).map { case (k, v) =>
     (raw"\{\{\s*" + k + raw"\s*\}\}") -> v
   }
 
@@ -129,8 +128,8 @@ class ChimneyExtendedRunner(runner: Runner)(
       .pipe("\u001b\\[([0-9]+)m".r.replaceAllIn(_, "")) // remove possible console coloring from sbt
       .pipe(raw"(?U)\s".r.replaceAllIn(_, "")) // remove possible ESC characters
       .replaceAll("\u001B\\[0J", ""), // replace this one offending thing
-    mkDocsCfg = MkDocsConfig
-      .parse(File(s"${cfg.docsDir}/../mkdocs.yml").getAbsoluteFile())
+    zensicalCfg = ZensicalConfig
+      .parse(File(s"${cfg.docsDir}/../zensical.toml").getAbsoluteFile())
       .fold(s => throw Exception(s), identity)
   )
 }
