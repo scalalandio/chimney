@@ -46,17 +46,19 @@ scala-cli repl --scala "{{ scala.2_13 }}" --dependency "io.scalaland::chimney::{
 scala-cli repl --scala "{{ scala.3 }}" --dependency "io.scalaland::chimney::{{ chimney_version() }}"
 ```
 
-!!! tip "Using a coding agent?"
+## Working with a coding agent
 
-    Install the `chimney` agent skills, so that the agent knows Chimney's API and pitfalls. In Claude Code:
+Install the `chimney` agent skills from the [Scalaland agent skills marketplace](https://github.com/scalalandio/agent-skills),
+so that the agent knows Chimney's API and pitfalls - `Transformer`, `PartialTransformer` and `Patcher` derivation and
+customization, integrations, and troubleshooting. In Claude Code:
 
-    ```
-    /plugin marketplace add scalalandio/agent-skills
-    /plugin install chimney@scalaland
-    ```
+```
+/plugin marketplace add scalalandio/agent-skills
+/plugin install chimney@scalaland
+```
 
-    For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
-    [agent-skills README](https://github.com/scalalandio/agent-skills#installation).
+For Codex, Cursor, GitHub Copilot, OpenCode, Gemini CLI and others, see the
+[agent-skills README](https://github.com/scalalandio/agent-skills#installation).
 
 then import in your codebase:
 

@@ -294,20 +294,6 @@ Or patch one of them with another!
     new $anon()
     ```
 
-## Working with a coding agent
-
-The `chimney` plugin of the [Scalaland agent skills marketplace](https://github.com/scalalandio/agent-skills) teaches
-Claude Code, Codex, Cursor, GitHub Copilot and other coding agents how to use Chimney: `Transformer`,
-`PartialTransformer` and `Patcher` derivation and customization, integrations, and troubleshooting.
-
-```
-/plugin marketplace add scalalandio/agent-skills    # Claude Code
-/plugin install chimney@scalaland
-```
-
-The [agent-skills README](https://github.com/scalalandio/agent-skills#installation) shows how to install it in the
-other agents.
-
 Now, visit the [quick start section](quickstart.md) to learn how to get Chimney and the move
 to the [supported transformations section](supported-transformations.md) and [supported patching section](supported-patching.md)
 to learn about a plethora of transformations supported out of the box - and even more enabled with easy customizations!
