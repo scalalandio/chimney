@@ -18,6 +18,7 @@
   "enabledPlugins": {
     "hearth@kubuszok": true,
     "kindlings@kubuszok": true,
-    "chimney@scalaland": true
+    "chimney@scalaland": true,
+    "scala-cli-md-spec@kubuszok": true
   }
 }

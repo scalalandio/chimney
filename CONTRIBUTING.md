@@ -25,7 +25,10 @@ Site will reload and update as you edit the markdown files in `docs/docs` direct
 ### Testing snippets
 
 Testing snippets requires [Scala CLI](https://scala-cli.virtuslab.org/) installed. They are implemented with
-[ScalaCLI.md Spec](https://github.com/MateuszKubuszok/scala-cli-md-spec).
+[ScalaCLI.md Spec](https://github.com/MateuszKubuszok/scala-cli-md-spec); the generic snippet rules and CLI flags
+are documented in the shared `scala-cli-md-spec-testing-docs` / `scala-cli-md-spec-custom-runners` skills of the
+[kubuszok/agent-skills](https://github.com/kubuszok/agent-skills) marketplace (`scala-cli-md-spec@kubuszok` plugin,
+enabled in `.claude/settings.json`) - refer to them instead of duplicating them here.
 
 To run all tests you should publish the newest Chimney artifacts locally:
 
@@ -37,17 +40,8 @@ and look what version name was generated for them. Then you can run (from the ro
 
 ```bash
 scala-cli run scripts/test-snippets.scala -- --extra "chimney-version=[version from the artifacts]" "$PWD/docs/docs"
-# or
-scala-cli run scripts/test-snippets.scala -- --extra "chimney-version=[version from the artifacts]" --test-only '*' "$PWD/docs/docs"
-```
-
-to test all snippets. To test only selected ones you can run:
-
-```bash
-# test all snippets from supported-transformations.md
+# or filter first, e.g. only supported-transformations.md:
 scala-cli run scripts/test-snippets.scala -- --extra "chimney-version=[version from the artifacts]" --test-only 'supported-transformations.md#*' "$PWD/docs/docs"
-# test all snippets from supported-transformations.md in "Total `Transformer`s vs `PartialTransformer`s" section
-scala-cli run scripts/test-snippets.scala -- --extra "chimney-version=[version from the artifacts]" --test-only 'supported-transformations.md#Total `Transformer`s vs `PartialTransformer`s*' "$PWD/docs/docs"
 ```
 
 ## Contributing code
