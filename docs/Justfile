@@ -1,8 +1,12 @@
+# address for `just serve` (zensical serve --dev-addr, default localhost:8000);
+# override with e.g. ZENSICAL_DEV_ADDR=127.0.0.1:8080 just serve
+dev_addr := env_var_or_default("ZENSICAL_DEV_ADDR", "localhost:8000")
+
 build:
   uvx --from zensical zensical build
 
 serve: build
-  uvx --from zensical zensical serve
+  uvx --from zensical zensical serve --dev-addr {{dev_addr}}
 
 test-snippets:
   #!/usr/bin/env bash
