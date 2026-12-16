@@ -50,7 +50,7 @@ private[compiletime] trait TransformSealedHierarchyToSealedHierarchyRuleModule {
       val toSubtypesExplicitlyUnmatched = ctx.config.filterCurrentUnusedSubtypes
       val overrides = currentSubtypeOverrides[From, To]
       // A single override might handle a whole nested sealed hierarchy, then its subtypes need no cases of their own.
-      val cases = fromEnum.cases.expandAll.withCasesFor(overrides.map(_._1))
+      val cases = fromEnum.leafCases.withCasesFor(overrides.map(_._1))
 
       Log.info {
         val toSubs = toElements.mkString(", ")
@@ -65,7 +65,7 @@ private[compiletime] trait TransformSealedHierarchyToSealedHierarchyRuleModule {
               case Some(runtimeSubtype) => mapOverriddenElement[From, To, FromSubtype](fromSubtypeExpr, runtimeSubtype)
               case None                 =>
                 mapElementsMatchedByName[From, To, FromSubtype](
-                  fromSubtype.name,
+                  fromSubtype,
                   fromSubtypeExpr,
                   toElements,
                   toSubtypesMatched,
@@ -78,7 +78,10 @@ private[compiletime] trait TransformSealedHierarchyToSealedHierarchyRuleModule {
           // $COVERAGE-ON$
         }
         .flatTap(_ => checkPolicy(toElements, toSubtypesMatched.toSet, toSubtypesExplicitlyUnmatched))
-        .flatMap(combineElementsMappings[From, To](_))
+        .flatMap {
+          case Right(subtypeMappings) => combineElementsMappings[From, To](subtypeMappings)
+          case Left(reason)           => attemptNextRuleBecause(reason)
+        }
     }
 
     private def currentSubtypeOverrides[From, To](implicit
@@ -167,7 +170,7 @@ private[compiletime] trait TransformSealedHierarchyToSealedHierarchyRuleModule {
     }
 
     private def mapElementsMatchedByName[From, To, FromSubtype: Type](
-        fromName: String,
+        fromSubtype: Enum.Case.Subtype[From],
         fromSubtypeExpr: Expr[FromSubtype],
         toElements: List[Enum.Case.Subtype[To]],
         toSubtypesMatched: scala.collection.mutable.ListBuffer[??],
@@ -176,7 +179,7 @@ private[compiletime] trait TransformSealedHierarchyToSealedHierarchyRuleModule {
         ctx: TransformationContext[From, To]
     ): MIO[TransformationExpr[To]] =
       toElements.filter { toSubtype =>
-        areSubtypeNamesMatching(fromName, toSubtype.name) &&
+        areSubtypeNamesMatching(fromSubtype.name, toSubtype.name) &&
         !toSubtypesExplicitlyUnmatched.exists(um => toSubtype.tpe.Underlying <:< um.Underlying)
       } match {
         // 0 matches - no coproduct with the same name
@@ -192,7 +195,8 @@ private[compiletime] trait TransformSealedHierarchyToSealedHierarchyRuleModule {
             deriveRecursiveTransformationExpr[FromSubtype, ToSubtype](
               fromSubtypeExpr,
               Path(_.matching[FromSubtype]),
-              Path(_.matching[ToSubtype])
+              Path(_.matching[ToSubtype]),
+              updateRules = rulesForSubtype(fromSubtype)
             ).map(_.map(toUpcast))
           // We're constructing:
           // case fromSubtypeExpr: $fromSubtype => ${ derivedToSubtype } } // or ${ derivedResultToSubtype }; using fromSubtypeExpr.value
@@ -259,30 +263,23 @@ private[compiletime] trait TransformSealedHierarchyToSealedHierarchyRuleModule {
         )
 
     private def combineElementsMappings[From, To](
-        subtypeMappings: List[MatchCase[TransformationExpr[To]]]
+        subtypeMappings: NonEmptyVector[MatchCase[TransformationExpr[To]]]
     )(implicit
         ctx: TransformationContext[From, To]
     ): MIO[Rule.ExpansionResult[To]] =
-      if (subtypeMappings.exists(_.isPartial))
+      if (subtypeMappings.iterator.exists(_.isPartial))
         // if any result is partial, all results must be lifted to partial
         Log.info(
-          s"Found cases ${subtypeMappings.count(_.isPartial)} with Partial target, lifting all cases to Partial"
+          s"Found cases ${subtypeMappings.iterator.count(_.isPartial)} with Partial target, lifting all cases to Partial"
         ) >>
           expandedPartial(
-            ctx.src.matchOn[partial.Result[To]](toNonEmptyVector(subtypeMappings.map(_.ensurePartial)))
+            ctx.src.matchOn[partial.Result[To]](subtypeMappings.map(_.ensurePartial))
           )
       else
         // if all are total, we might treat them as such
         expandedTotal(
-          ctx.src.matchOn[To](toNonEmptyVector(subtypeMappings.map(_.ensureTotal)))
+          ctx.src.matchOn[To](subtypeMappings.map(_.ensureTotal))
         )
-
-    private def toNonEmptyVector[A](cases: List[MatchCase[A]]): NonEmptyVector[MatchCase[A]] =
-      NonEmptyVector.fromVector(cases.toVector).getOrElse {
-        // $COVERAGE-OFF$should never happen unless we messed up
-        assertionFailed("Expected at least one subtype pattern-match case")
-        // $COVERAGE-ON$
-      }
 
     private def checkPolicy[From, To](
         requiredToSubtypes: List[Enum.Case.Subtype[To]],

@@ -16,7 +16,12 @@ private[compiletime] trait SealedHierarchies { this: ChimneyDefinitions & hearth
 
   implicit final protected class SealedHierarchyOps[A](private val enumm: Enum[A]) {
 
-    /** Subtypes are matched by name between hierarchies of different nesting, so only the leaves are considered. */
-    def leaves: List[Enum.Case.Subtype[A]] = enumm.cases.expandAll.toList.flatMap(_.subtypes.toList)
+    /** Subtypes are matched by name between hierarchies of different nesting, so only the leaves are considered.
+      *
+      * A sealed class that is not abstract is one of its own leaves, it should be handled as if it was not sealed (or
+      * the derivation would never end).
+      */
+    def leafCases: Enum.Cases[A] = enumm.cases.expandAll.withRemainders(_ => Enum.RemainderPolicy.Handle)
+    def leaves: List[Enum.Case.Subtype[A]] = leafCases.subtypes
   }
 }

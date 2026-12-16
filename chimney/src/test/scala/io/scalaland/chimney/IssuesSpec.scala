@@ -1095,5 +1095,25 @@ class IssuesSpec extends ChimneySpec {
     List[Source](Source.Child(1), new Source.Parent(2), Source.Other(3)).map(
       _.transformInto[SameShape]
     ) ==> List(SameShape.Child(1), SameShape.Parent(2), SameShape.Other(3))
+
+    // Both sides have a non-abstract sealed class.
+    def describe(value: BothSealed): String = value match {
+      case BothSealed.Child(number)  => s"Child($number)"
+      case BothSealed.Other(value)   => s"Other($value)"
+      case parent: BothSealed.Parent => s"Parent(${parent.value})"
+    }
+    val sources = List[Source](Source.Child(1), new Source.Parent(2), Source.Other(3))
+    sources.map(source => describe(source.transformInto[BothSealed])) ==> List("Child(1)", "Parent(2)", "Other(3)")
+    sources.map(_.transformIntoPartial[BothSealed].asOption.map(describe)) ==>
+      List(Some("Child(1)"), Some("Parent(2)"), Some("Other(3)"))
+  }
+
+  test("a non-abstract sealed class without a matching target should not compile") {
+    compileErrors(
+      """
+      import io.scalaland.chimney.fixtures.ConcreteSealedClass.*
+      (Source.Other(1): Source).transformInto[Target]
+      """
+    ).check("can't transform coproduct instance io.scalaland.chimney.fixtures.ConcreteSealedClass.Source.Parent")
   }
 }
