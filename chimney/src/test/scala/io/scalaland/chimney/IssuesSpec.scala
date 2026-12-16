@@ -1049,4 +1049,51 @@ class IssuesSpec extends ChimneySpec {
     partialConstOnly.transform(Dto("id", None, None)).asOption ==> Some(View("const", "const"))
     Dto("id", None, None).patchUsing(Empty()) ==> Dto("id", None, None)
   }
+
+  test("overrides of a nested sealed type and of its subtype should both be used, whatever their order") {
+    import NestedSubtypeOverrides.*
+
+    val sources = List[Source](Source.First(1), Source.Second(2), Source.Other(3))
+    val expected = List[Target](Target.Text("first"), Target.Text("nested"), Target.Other(3))
+
+    sources.map(
+      _.into[Target]
+        .withSealedSubtypeHandled[Source.Nested](_ => Target.Text("nested"))
+        .withSealedSubtypeHandled[Source.First](_ => Target.Text("first"))
+        .transform
+    ) ==> expected
+    sources.map(
+      _.into[Target]
+        .withSealedSubtypeHandled[Source.First](_ => Target.Text("first"))
+        .withSealedSubtypeHandled[Source.Nested](_ => Target.Text("nested"))
+        .transform
+    ) ==> expected
+
+    sources.map(
+      _.intoPartial[Target]
+        .withSealedSubtypeHandledPartial[Source.Nested](_ => partial.Result.fromValue(Target.Text("nested")))
+        .withSealedSubtypeHandled[Source.First](_ => Target.Text("first"))
+        .transform
+        .asOption
+    ) ==> expected.map(Some(_))
+
+    sources.map(
+      _.into[Option[Target]]
+        .withSealedSubtypeHandled[Source.Nested](_ => None)
+        .withSealedSubtypeHandled[Source.First](_ => Some(Target.Text("first")))
+        .transform
+    ) ==> List(Some(Target.Text("first")), None, Some(Target.Other(3)))
+  }
+
+  test("instances of a non-abstract sealed class should be transformed") {
+    import ConcreteSealedClass.*
+
+    List[Source](Source.Child(1), new Source.Parent(2), Source.Other(3)).map(
+      _.into[Target].withSealedSubtypeHandled[Source.Parent](parent => Target.Other(parent.value * 10)).transform
+    ) ==> List(Target.Other(10), Target.Other(20), Target.Other(3))
+
+    List[Source](Source.Child(1), new Source.Parent(2), Source.Other(3)).map(
+      _.transformInto[SameShape]
+    ) ==> List(SameShape.Child(1), SameShape.Parent(2), SameShape.Other(3))
+  }
 }

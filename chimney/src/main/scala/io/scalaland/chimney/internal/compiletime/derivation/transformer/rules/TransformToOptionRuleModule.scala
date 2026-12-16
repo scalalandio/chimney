@@ -2,8 +2,6 @@ package io.scalaland.chimney.internal.compiletime.derivation.transformer.rules
 
 import hearth.fp.data.NonEmptyVector
 import hearth.fp.effect.{Log, MIO}
-import hearth.fp.instances.*
-import hearth.fp.syntax.*
 import io.scalaland.chimney.internal.compiletime.derivation.transformer.Derivation
 import io.scalaland.chimney.partial
 
@@ -84,13 +82,13 @@ private[compiletime] trait TransformToOptionRuleModule {
 
     if (subtypeOverrides.nonEmpty) {
       Type[From] match {
-        case SealedHierarchy(SealedEnum(fromElements)) =>
+        case SealedHierarchy(fromEnum) =>
           // $COVERAGE-OFF$
           Log.info(
             s"Found ${subtypeOverrides.size} subtype override(s) for sealed ${Type.prettyPrint[From]}; generating match before Option wrapping"
           ) >>
             // $COVERAGE-ON$
-            mapSealedSubtypesToOption[From, To](fromElements, subtypeOverrides)
+            mapSealedSubtypesToOption[From, To](fromEnum, subtypeOverrides)
         case _ =>
           // From is not a sealed hierarchy — fall back to default wrapping (overrides will be lost,
           // but withEnumCaseHandled on a non-sealed type is not meaningful)
@@ -113,7 +111,7 @@ private[compiletime] trait TransformToOptionRuleModule {
   }
 
   private def mapSealedSubtypesToOption[From, To](
-      fromElements: SealedEnum.Elements[From],
+      fromEnum: Enum[From],
       subtypeOverrides: Map[??, TransformerOverride.ForSubtype]
   )(implicit ctx: TransformationContext[From, To]): MIO[Rule.ExpansionResult[To]] =
     Type[To] match {
@@ -127,88 +125,72 @@ private[compiletime] trait TransformToOptionRuleModule {
           fn1TypeCompat[From, Boolean => partial.Result[To]]
 
         // For non-overridden subtypes, match by name against InnerTo's sealed subtypes
-        val maybeToElements: Option[SealedEnum.Elements[InnerTo]] = Type[InnerTo] match {
-          case SealedHierarchy(SealedEnum(elems)) => Some(elems)
-          case _                                  => None
+        val toElements: List[Enum.Case.Subtype[InnerTo]] = Type[InnerTo] match {
+          case SealedHierarchy(toEnum) => toEnum.leaves
+          case _                       => Nil
         }
+        val cases = fromEnum.cases.expandAll.withCasesFor(subtypeOverrides.keys.toList)
 
-        val elements: List[Existential.UpperBounded[From, SealedEnum.Element[From, *]]] = fromElements
-        elements
-          .parTraverse[MIO, MatchCase[TransformationExpr[To]]] {
-            (fromSubtype: Existential.UpperBounded[From, SealedEnum.Element[From, *]]) =>
-              import fromSubtype.Underlying as FromSubtype
+        fromEnum
+          .parMatchCases[MIO, TransformationExpr[To]](cases) {
+            case Enum.Matched.Group(_, _) =>
+              // $COVERAGE-OFF$should never happen unless we messed up
+              assertionFailed("Subtypes were not grouped")
+            // $COVERAGE-ON$
+            case Enum.Matched.Subtype(fromSubtype, matched) =>
+              import matched.{Underlying as FromSubtype, value as fromExpr}
 
-              subtypeOverrides.find { case (tpe, _) =>
-                fromSubtype.Underlying <:< tpe.Underlying || tpe.Underlying <:< fromSubtype.Underlying
-              } match {
+              subtypeOverrides.find { case (tpe, _) => tpe.Underlying =:= Type[FromSubtype] } match {
                 case Some((_, runtimeOverride)) =>
                   // Overridden subtype: apply the override function (returns To = Option[Bar])
-                  MatchCase
-                    .typeMatch[FromSubtype](FreshName.FromType)
-                    .traverse[MIO, TransformationExpr[To]] { (fromExpr: Expr[FromSubtype]) =>
-                      lazy val fromUpcast: Expr[From] = fromExpr.upcast[From]
-                      runtimeOverride match {
-                        case TransformerOverride.Computed(_, _, runtimeData) =>
-                          MIO.pure(
-                            TransformationExpr.fromTotal(
-                              applyFnCompat(runtimeData.asInstanceOfExpr[From => To], fromUpcast)
-                            )
-                          )
-                        case TransformerOverride.ComputedPartial(_, _, runtimeData, failFastAware) =>
-                          val partialResult = if (failFastAware) {
-                            val failFastExpr = ctx match {
-                              case TransformationContext.ForPartial(_, failFast) => failFast
-                              case _                                             => Expr(false)
-                            }
-                            applyFailFastCompat(
-                              applyFnCompat(
-                                runtimeData.asInstanceOfExpr[From => Boolean => partial.Result[To]],
-                                fromUpcast
-                              ),
-                              failFastExpr
-                            )
-                          } else {
-                            applyFnCompat(runtimeData.asInstanceOfExpr[From => partial.Result[To]], fromUpcast)
-                          }
-                          MIO.pure(TransformationExpr.fromPartial(partialResult))
-                        case _ =>
-                          MIO.fail(
-                            new AssertionError("Unexpected override type in ToOption subtype handling")
-                          )
+                  lazy val fromUpcast: Expr[From] = fromExpr.upcast[From]
+                  runtimeOverride match {
+                    case TransformerOverride.Computed(_, _, runtimeData) =>
+                      MIO.pure(
+                        TransformationExpr.fromTotal(
+                          applyFnCompat(runtimeData.asInstanceOfExpr[From => To], fromUpcast)
+                        )
+                      )
+                    case TransformerOverride.ComputedPartial(_, _, runtimeData, failFastAware) =>
+                      val partialResult = if (failFastAware) {
+                        val failFastExpr = ctx match {
+                          case TransformationContext.ForPartial(_, failFast) => failFast
+                          case _                                             => Expr(false)
+                        }
+                        applyFailFastCompat(
+                          applyFnCompat(
+                            runtimeData.asInstanceOfExpr[From => Boolean => partial.Result[To]],
+                            fromUpcast
+                          ),
+                          failFastExpr
+                        )
+                      } else {
+                        applyFnCompat(runtimeData.asInstanceOfExpr[From => partial.Result[To]], fromUpcast)
                       }
-                    }
+                      MIO.pure(TransformationExpr.fromPartial(partialResult))
+                    case _ =>
+                      MIO.fail(
+                        new AssertionError("Unexpected override type in ToOption subtype handling")
+                      )
+                  }
 
                 case None =>
                   // Non-overridden subtype: match by name against InnerTo's subtypes, derive, wrap in Some
-                  val nameMatch = maybeToElements.flatMap { toElems =>
-                    toElems.filter(toSub => areSubtypeNamesMatching(fromSubtype.value.name, toSub.value.name)) match {
-                      case toSub :: Nil => Some(toSub)
-                      case _            => None
-                    }
-                  }
-                  nameMatch match {
-                    case Some(toSubtype) =>
-                      import toSubtype.Underlying as ToSubtype, toSubtype.value.upcast as toUpcast
-                      MatchCase
-                        .typeMatch[FromSubtype](FreshName.FromPrefix(fromSubtype.value.name.toLowerCase))
-                        .traverse[MIO, TransformationExpr[To]] { (fromExpr: Expr[FromSubtype]) =>
-                          deriveRecursiveTransformationExpr[FromSubtype, ToSubtype](
-                            fromExpr,
-                            followFrom = Path(_.matching[FromSubtype]),
-                            followTo = Path(_.matching[Some[InnerTo]].select("value").matching[ToSubtype])
-                          ).map(_.map(toUpcast)).map(_.map(optionalTo.of))
-                        }
-                    case None =>
+                  toElements.filter(toSub => areSubtypeNamesMatching(fromSubtype.name, toSub.name)) match {
+                    case toSubtype :: Nil =>
+                      import toSubtype.tpe.Underlying as ToSubtype
+                      deriveRecursiveTransformationExpr[FromSubtype, ToSubtype](
+                        fromExpr,
+                        followFrom = Path(_.matching[FromSubtype]),
+                        followTo = Path(_.matching[Some[InnerTo]].select("value").matching[ToSubtype])
+                      ).map(_.map(_.upcast[InnerTo])).map(_.map(optionalTo.of))
+                    case _ =>
                       // No unique name match — try deriving FromSubtype → InnerTo directly
-                      MatchCase
-                        .typeMatch[FromSubtype](FreshName.FromPrefix(fromSubtype.value.name.toLowerCase))
-                        .traverse[MIO, TransformationExpr[To]] { (fromExpr: Expr[FromSubtype]) =>
-                          deriveRecursiveTransformationExpr[FromSubtype, InnerTo](
-                            fromExpr,
-                            followFrom = Path(_.matching[FromSubtype]),
-                            followTo = Path(_.matching[Some[InnerTo]].select("value"))
-                          ).map(_.map(optionalTo.of))
-                        }
+                      deriveRecursiveTransformationExpr[FromSubtype, InnerTo](
+                        fromExpr,
+                        followFrom = Path(_.matching[FromSubtype]),
+                        followTo = Path(_.matching[Some[InnerTo]].select("value"))
+                      ).map(_.map(optionalTo.of))
                   }
               }
           }
