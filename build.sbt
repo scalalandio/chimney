@@ -596,7 +596,7 @@ lazy val chimneyProtobufs = projectMatrix
     libraryDependencies += "com.kubuszok" %% "hearth" % versions.hearth,
     // Cross-quotes: on Scala 2 they are macros (part of hearth), on Scala 3 they are a compiler plugin.
     libraryDependencies ++= versions.fold(scalaVersion.value)(
-      for2_13 = Seq.empty,
+      for2_13 = Seq("org.scala-lang" % "scala-reflect" % scalaVersion.value % Provided),
       for3 = Seq(compilerPlugin("com.kubuszok" %% "hearth-cross-quotes" % versions.hearth))
     ),
     Compile / PB.targets := Seq(scalapb.gen() -> (Compile / sourceManaged).value / "scalapb"),
