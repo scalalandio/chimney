@@ -425,6 +425,8 @@ object Issue966 {
 
 object NestedSubtypeOverrides {
 
+  final case class Plain(value: Int)
+
   sealed trait Source
   object Source {
     sealed trait Nested extends Source
