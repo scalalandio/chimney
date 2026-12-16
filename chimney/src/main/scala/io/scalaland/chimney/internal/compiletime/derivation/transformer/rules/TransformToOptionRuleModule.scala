@@ -1,6 +1,5 @@
 package io.scalaland.chimney.internal.compiletime.derivation.transformer.rules
 
-import hearth.fp.data.NonEmptyVector
 import hearth.fp.effect.{Log, MIO}
 import io.scalaland.chimney.internal.compiletime.derivation.transformer.Derivation
 import io.scalaland.chimney.partial
@@ -129,7 +128,7 @@ private[compiletime] trait TransformToOptionRuleModule {
           case SealedHierarchy(toEnum) => toEnum.leaves
           case _                       => Nil
         }
-        val cases = fromEnum.cases.expandAll.withCasesFor(subtypeOverrides.keys.toList)
+        val cases = fromEnum.leafCases.withCasesFor(subtypeOverrides.keys.toList)
 
         fromEnum
           .parMatchCases[MIO, TransformationExpr[To]](cases) {
@@ -182,7 +181,8 @@ private[compiletime] trait TransformToOptionRuleModule {
                       deriveRecursiveTransformationExpr[FromSubtype, ToSubtype](
                         fromExpr,
                         followFrom = Path(_.matching[FromSubtype]),
-                        followTo = Path(_.matching[Some[InnerTo]].select("value").matching[ToSubtype])
+                        followTo = Path(_.matching[Some[InnerTo]].select("value").matching[ToSubtype]),
+                        updateRules = rulesForSubtype(fromSubtype)
                       ).map(_.map(_.upcast[InnerTo])).map(_.map(optionalTo.of))
                     case _ =>
                       // No unique name match — try deriving FromSubtype → InnerTo directly
@@ -194,16 +194,13 @@ private[compiletime] trait TransformToOptionRuleModule {
                   }
               }
           }
-          .flatMap { (matchCases: List[MatchCase[TransformationExpr[To]]]) =>
-            val cases = NonEmptyVector.fromVector(matchCases.toVector).getOrElse {
-              // $COVERAGE-OFF$should never happen unless we messed up
-              assertionFailed("Expected at least one subtype pattern-match case")
-              // $COVERAGE-ON$
-            }
-            if (matchCases.exists(_.isPartial))
-              expandedPartial(ctx.src.matchOn[partial.Result[To]](cases.map(_.ensurePartial)))
-            else
-              expandedTotal(ctx.src.matchOn[To](cases.map(_.ensureTotal)))
+          .flatMap {
+            case Left(reason)      => attemptNextRuleBecause(reason)
+            case Right(matchCases) =>
+              if (matchCases.iterator.exists(_.isPartial))
+                expandedPartial(ctx.src.matchOn[partial.Result[To]](matchCases.map(_.ensurePartial)))
+              else
+                expandedTotal(ctx.src.matchOn[To](matchCases.map(_.ensureTotal)))
           }
       case _ =>
         // $COVERAGE-OFF$should never happen: we're in ToOption rule, To must be Optional

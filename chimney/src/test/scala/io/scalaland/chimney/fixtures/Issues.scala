@@ -454,6 +454,13 @@ object ConcreteSealedClass {
     final case class Other(value: Int) extends Target
   }
 
+  sealed trait BothSealed
+  object BothSealed {
+    sealed class Parent(val value: Int) extends BothSealed
+    final case class Child(number: Int) extends Parent(number)
+    final case class Other(value: Int) extends BothSealed
+  }
+
   sealed trait SameShape
   object SameShape {
     final case class Child(number: Int) extends SameShape

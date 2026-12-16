@@ -171,4 +171,8 @@ private[compiletime] trait TransformationRules { this: Derivation & hearth.Macro
   }
 
   protected val rulesAvailableForPlatform: List[Rule]
+
+  /** An instance of a sealed class itself, rather than of its subtype, can be transformed only as an ordinary class. */
+  final protected def rulesForSubtype[From](subtype: Enum.Case.Subtype[From]): List[Rule] => List[Rule] =
+    if (subtype.isRemainder) _.filterNot(_.name == "SealedHierarchyToSealedHierarchy") else identity
 }
