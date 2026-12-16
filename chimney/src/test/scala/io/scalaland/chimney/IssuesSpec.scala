@@ -1085,6 +1085,29 @@ class IssuesSpec extends ChimneySpec {
     ) ==> List(Some(Target.Text("first")), None, Some(Target.Other(3)))
   }
 
+  test("partial overrides of subtypes should be used when the target is an Option of a type which is not sealed") {
+    import NestedSubtypeOverrides.*
+
+    val sources = List[Source](Source.First(1), Source.Second(2), Source.Other(3))
+
+    sources.map(
+      _.intoPartial[Option[Plain]]
+        .withSealedSubtypeHandledPartial[Source.Nested](_ => partial.Result.fromEmpty)
+        .withSealedSubtypeHandledPartial[Source.First](_ => partial.Result.fromValue(Some(Plain(10))))
+        .transform
+        .asOption
+    ) ==> List(Some(Some(Plain(10))), None, Some(Some(Plain(3))))
+
+    sources.map(
+      _.intoPartial[Option[Plain]]
+        .withSealedSubtypeHandledPartialFailFast[Source.Nested]((_, failFast) =>
+          partial.Result.fromValue(Some(Plain(if (failFast) 1 else 0)))
+        )
+        .transformFailFast
+        .asOption
+    ) ==> List(Some(Some(Plain(1))), Some(Some(Plain(1))), Some(Some(Plain(3))))
+  }
+
   test("instances of a non-abstract sealed class should be transformed") {
     import ConcreteSealedClass.*
 
