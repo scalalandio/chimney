@@ -72,9 +72,9 @@ class TotalTransformerJavaEnumSpec extends ChimneySpec {
       "  coproduct instance io.scalaland.chimney.javafixtures.jcolors2.Color.Green.type of io.scalaland.chimney.javafixtures.jcolors2.Color has ambiguous matches in io.scalaland.chimney.fixtures.colors4.Color: io.scalaland.chimney.fixtures.colors4.Color.Green.type, io.scalaland.chimney.fixtures.colors4.Green.type",
       "  coproduct instance io.scalaland.chimney.javafixtures.jcolors2.Color.Black.type of io.scalaland.chimney.javafixtures.jcolors2.Color has ambiguous matches in io.scalaland.chimney.fixtures.colors4.Color: io.scalaland.chimney.fixtures.colors4.Black.type, io.scalaland.chimney.fixtures.colors4.Color.Black.type",
       "io.scalaland.chimney.fixtures.colors4.Color",
-      "  derivation from green: io.scalaland.chimney.javafixtures.jcolors2.Color.Green.type to io.scalaland.chimney.fixtures.colors4.Color is not supported in Chimney!",
+      "  derivation from Green: io.scalaland.chimney.javafixtures.jcolors2.Color.Green.type to io.scalaland.chimney.fixtures.colors4.Color is not supported in Chimney!",
       "io.scalaland.chimney.fixtures.colors4.Color",
-      "  derivation from black: io.scalaland.chimney.javafixtures.jcolors2.Color.Black.type to io.scalaland.chimney.fixtures.colors4.Color is not supported in Chimney!",
+      "  derivation from Black: io.scalaland.chimney.javafixtures.jcolors2.Color.Black.type to io.scalaland.chimney.fixtures.colors4.Color is not supported in Chimney!",
       "Consult https://chimney.readthedocs.io for usage examples."
     )
 

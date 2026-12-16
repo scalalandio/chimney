@@ -422,3 +422,42 @@ object Issue966 {
       .withFieldConst(_.prospect, "const")
       .buildTransformer
 }
+
+object NestedSubtypeOverrides {
+
+  sealed trait Source
+  object Source {
+    sealed trait Nested extends Source
+    final case class First(value: Int) extends Nested
+    final case class Second(value: Int) extends Nested
+    final case class Other(value: Int) extends Source
+  }
+
+  sealed trait Target
+  object Target {
+    final case class Text(value: String) extends Target
+    final case class Other(value: Int) extends Target
+  }
+}
+
+object ConcreteSealedClass {
+
+  sealed trait Source
+  object Source {
+    sealed class Parent(val value: Int) extends Source
+    final case class Child(number: Int) extends Parent(number)
+    final case class Other(value: Int) extends Source
+  }
+
+  sealed trait Target
+  object Target {
+    final case class Other(value: Int) extends Target
+  }
+
+  sealed trait SameShape
+  object SameShape {
+    final case class Child(number: Int) extends SameShape
+    final case class Parent(value: Int) extends SameShape
+    final case class Other(value: Int) extends SameShape
+  }
+}
