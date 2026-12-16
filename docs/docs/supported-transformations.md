@@ -3538,6 +3538,22 @@ computation. This can be done using `.withSealedSubtypeHandled`:
       .buildTransformer
     ```
 
+The handled subtype can also be a `sealed` type nested in the source: then the computation handles all of its subtypes.
+If both the nested type and one of its subtypes are handled, the more specific one wins, whatever the order in which
+they were provided:
+
+```scala
+source.into[Target]
+  .withSealedSubtypeHandled[Source.Nested] { nested => /* every Nested other than First */ }
+  .withSealedSubtypeHandled[Source.Nested.First] { first => /* only First */ }
+  .transform
+```
+
+!!! notice
+
+    A `sealed class` which is not `abstract` can have instances of its own, next to the instances of its subtypes, so it
+    also needs a matching target subtype or a handler.
+
 If the computation needs to allow failure, there is `.withSealedSubtypeHandledPartial`:
 
 !!! example
