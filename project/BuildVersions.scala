@@ -26,7 +26,7 @@ object versions {
   val cats = "2.13.0"
   val kindlingsCatsIntegration = "0.4.1"
   val kindProjector = "0.13.4"
-  val munit = "1.3.6"
+  val munit = "1.3.7"
   val scalaCollectionCompat = "2.14.0"
   val scalaJavaCompat = "1.0.2"
   val scalaJavaTime = "2.11.0"
