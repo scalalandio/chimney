@@ -24,7 +24,7 @@ addSbtPlugin("org.jetbrains.scala" % "sbt-ide-settings" % "1.1.4")
 // protoc-bridge_3 fails sbt's cross-version-suffix check. So the sbt 2 migration forces scalapb 1.0.0-alpha.8
 // for BOTH the codegen (here) and the runtime (versions.scalapbRuntime derives from it). See build.sbt.
 addSbtPlugin("com.thesamet" % "sbt-protoc" % "1.1.0")
-libraryDependencies += "com.thesamet.scalapb" %% "compilerplugin" % "1.0.0-alpha.8"
+libraryDependencies += "com.thesamet.scalapb" %% "compilerplugin" % "1.0.0"
 // documentation
 addSbtPlugin("com.github.reibitto" % "sbt-welcome" % "0.6.0")
 
