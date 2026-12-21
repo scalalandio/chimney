@@ -248,13 +248,13 @@ val publishSettings = Seq(
 val mimaSettings = Seq(
   mimaPreviousArtifacts := {
     val previousVersions = moduleName.value match {
-      case "chimney" | "chimney-cats" | "chimney-protobufs" => Set()
-      // TODO: restore after 2.0.0 release
-      case _ => Set("2.0.0")
+      // The last released version. Bump it on every release.
+      case "chimney" | "chimney-cats" | "chimney-protobufs" => Set("2.1.3")
+      case _                                                => Set()
     }
     previousVersions.map(organization.value %% moduleName.value % _)
   },
-  mimaFailOnNoPrevious := false // true
+  mimaFailOnNoPrevious := true
 )
 
 val noPublishSettings =
