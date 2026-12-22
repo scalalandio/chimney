@@ -30,7 +30,7 @@ If you:
     - You can however avoid testing someone else's library if you use Chimney in place, in some service, and then test
       that service's behavior or if you create in your DTO model `def toDomain = this.transformInto[DomainModel]`.
       You can utilize code generation without making your application's type signatures depend on someone else's types. 
-  - want to use Chimney as vaildation library - remember that Chimney does the minimal amount of work to convert
+  - want to use Chimney as validation library - remember that Chimney does the minimal amount of work to convert
     the source value to the target type. If you want to take `String` and vaildate that it is non-empty `String`, but
     still of `String` type - Chimney would not help you catch if you forgot to add validation (in the for of partial
     mapping).
@@ -2222,7 +2222,7 @@ generates this code:
 When you have such reference to itself, then depending on where it was defined, or whether it was `val`, `lazy val`
 or `def`, you can have runtime exception such as:
 
- * `StackOverflowError` - when `Transformer` initialized correctly, but calling it resulted in inifinite recursion
+ * `StackOverflowError` - when `Transformer` initialized correctly, but calling it resulted in infinite recursion
  * `NullPointerException` - when it's something like `implicit val t: Transformer[Foo, Bar] = implicitly[Transformer[Foo, Bar]]`
 
 It's a sign of recursion which has to be handled with [semiautomatic derivation](cookbook.md#automatic-vs-semiautomatic).
@@ -2710,7 +2710,7 @@ Videos/presentations including or describing Chimney:
 
  * [*Domain, API, DTO - translating between layers with Chimney*, Mateusz Kubuszok](https://www.youtube.com/watch?v=SNc7xeHrKnQ&t=194s) ([slides](https://mateuszkubuszok.github.io/DomainApiDtoChimney/#/)) - showing examples in newer versions of Chimney (1.0.0+)
  * [*Breaking framework chains with vanilla Scala*, Marcin Szałomski](https://www.youtube.com/watch?v=U67BAeH3cxo)
- * [*Unveiling the Magic: Chimney’s Internals, Macros & Scala 3*, Mateusz Kubuszok](https://mateuszkubuszok.github.io/ChimneyInternalsPresentation/#/) - unfortunatelly not recorded, the presentation explained what Chimney does under the hood and why
+ * [*Unveiling the Magic: Chimney’s Internals, Macros & Scala 3*, Mateusz Kubuszok](https://mateuszkubuszok.github.io/ChimneyInternalsPresentation/#/) - unfortunately not recorded, the presentation explained what Chimney does under the hood and why
    migration from 0.7.x (Scala 2-only) to 0.8.x (Scala 2 + Scala 3) was such a challenge (it wasn't only about macros)
  * [*The Best Scala Libraries I Use in Every Project*, DevInsideYou](https://www.youtube.com/watch?v=ZymD5NuOwdA&t=194s) - mentions Chimney
  * [*Data Juggling - Part 1 - Getting Started with #Chimney*, DevInsideYou](https://www.youtube.com/watch?v=ezz0BpEHEQY) - examples with older versions of Chimney (before `PartialTransformer`s introduction, `TransformerF` deprecation and 1.0.0 stabilization, but the main idea remained unchanged)
