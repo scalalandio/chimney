@@ -2733,7 +2733,7 @@ That's why the most straightforward and recommended way of converting the name c
   * having a dedicated type for decoding JSONs into, *reflecting the expected JSON schema*
   * *using the same names* for those fields that should be each other's direct counterparts
   * providing the name convention converter for JSON decoding library
-  * providing the overrides for Chimney transformers, minimizing the amout of customizations by having matching name conventions
+  * providing the overrides for Chimney transformers, minimizing the amount of customizations by having matching name conventions
 
 !!! example
 
@@ -3304,7 +3304,7 @@ this is enough.
 
 The problem, arises when one wantes to express 3 possible outcomes for modifying an `Option` value: *update value*/*keep old*/*clear value*.
 
-The only solution in such case is to express in the API the 3 possible outcomes somwhow without resorting to nested `Option`s. As long as it can
+The only solution in such case is to express in the API the 3 possible outcomes somehow without resorting to nested `Option`s. As long as it can
 be done, the type can be converted to nested `Option`s which have unambguous semantics:
 
 !!! example
