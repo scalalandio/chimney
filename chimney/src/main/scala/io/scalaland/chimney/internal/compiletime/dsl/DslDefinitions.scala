@@ -280,8 +280,8 @@ private[compiletime] trait DslDefinitions { this: ChimneyDefinitions & hearth.Ma
     * (hearth#341): the parameter's `Enum.Value.type` ascription names the value. We read it there, cross-check it
     * against the enum's actual values and re-encode it as `runtime.RefinedJavaEnum[E, "Name"]` (a Scala 2 whitebox
     * cannot spell the platform's Java-enum-value type inside the refined `Overrides` type; `Configurations.extractPath`
-    * / `fixJavaEnumCompat` decode the marker back into the value type). When no single value is named (the handler
-    * covers the whole enum) the type is passed through unchanged.
+    * decodes the marker back into the value type). When no single value is named (the handler covers the whole enum)
+    * the type is passed through unchanged.
     */
   protected def javaEnumFixedSubtype(f: Expr[Any], subtype: ??): ?? = {
     import subtype.Underlying as Subtype

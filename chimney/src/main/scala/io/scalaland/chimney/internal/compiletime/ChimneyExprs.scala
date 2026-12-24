@@ -26,12 +26,9 @@ import scala.collection.Factory
   * `Expr.splice` is the def-CALL builder (a plain name application), which is invoked at splice-evaluation time and so
   * is created inside the expr that splices it. Nothing derived under one splice is ever consumed by another.
   *
-  * (The previous architecture - `direct`+`await` running the whole derivation inside the instance-method splice on
-  * Scala 2, and a hand-rolled "derive-first-against-a-promised-symbol + changeOwner" Scala 3 override
-  * (`prependFreshValCompat`/`withMacroEntryCtxCompat`, hearth#317/#318) - is GONE. Running whole derivations inside a
-  * splice is not supported by Hearth's published API surface: `LambdaBuilder`'s body re-owning uses the macro-entry
-  * `Symbol.spliceOwner` while `freshTerm` follows `CrossQuotes.ctx`, so rule-built lambdas mix owners under a nested
-  * ctx - and trait-level caches would additionally need per-splice scoping, see `MacroCommonsCompat.TypeCache`.)
+  * Running a whole derivation inside the instance-method splice instead is not supported by Hearth: a lambda built by
+  * `LambdaBuilder` there would get its body owned by the macro-entry `Symbol.spliceOwner` but its parameters by the
+  * nested splice's owner, and every cache the derivation shares would have to be scoped per splice.
   *
   * TODO(hearth-migration): most of this module is a layer of trivial `Expr.quote`/`Expr.splice` forwarders that the
   * rules could inline directly. The `instance` builders (and anything else that carries real logic) should be kept, but
