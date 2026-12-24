@@ -1059,6 +1059,32 @@ private[compiletime] trait Configurations { this: Derivation & hearth.MacroCommo
       case _ => 0 // fallback
     }
 
+    /** On Scala 2 the whitebox DSL macros cannot embed a Java enum value's singleton type (e.g. `Color.Black.type`)
+      * into the refined `TransformerOverrides` type, so they encode it as `runtime.RefinedJavaEnum[Color, "Black"]`;
+      * unless it is decoded back into the value's type, subtype-override matching silently fails. Scala 3 DSL embeds
+      * the real singleton types, so there the marker never appears.
+      */
+    private def decodeRefinedJavaEnum(subtype: ??): ?? = {
+      import subtype.Underlying as Subtype
+      Type[Subtype] match {
+        case ChimneyType.RefinedJavaEnum(javaEnum, valueName) =>
+          import javaEnum.Underlying as JavaEnum, valueName.Underlying as ValueName
+          val name = Type[ValueName].extractStringSingleton
+          Type
+            .directChildrenList[JavaEnum]
+            .flatMap(_.collectFirst { case (`name`, value) =>
+              import value.Underlying as Value
+              Type[Value].as_??
+            })
+            .getOrElse {
+              // $COVERAGE-OFF$should never happen unless someone mess around with type-level representation
+              reportError(s"Failed at decoding Java Enum value $name of ${Type.prettyPrint[JavaEnum]}")
+              // $COVERAGE-ON$
+            }
+        case _ => subtype
+      }
+    }
+
     // Exposed for Patcher Configuration
     def extractPath[PathType <: runtime.Path: Type]: Path = Type[PathType] match {
       case root if root =:= ChimneyType.Path.Root =>
@@ -1067,13 +1093,11 @@ private[compiletime] trait Configurations { this: Derivation & hearth.MacroCommo
         import init.Underlying as PathType2, fieldName.Underlying as FieldName
         extractPath[PathType2].select(Type[FieldName].extractStringSingleton)
       case ChimneyType.Path.Matching(init, subtype) =>
-        // fixJavaEnumCompat: on Scala 2 the DSL encodes Java enum values as RefinedJavaEnum[E, "Name"] markers
-        // which have to be decoded back into the instance type (see MacroCommonsCompat.fixJavaEnumCompat).
-        val fixedSubtype = fixJavaEnumCompat(subtype)
+        val fixedSubtype = decodeRefinedJavaEnum(subtype)
         import init.Underlying as PathType2, fixedSubtype.Underlying as Subtype
         extractPath[PathType2].matching[Subtype]
       case ChimneyType.Path.SourceMatching(init, sourceSubtype) =>
-        val fixedSourceSubtype = fixJavaEnumCompat(sourceSubtype)
+        val fixedSourceSubtype = decodeRefinedJavaEnum(sourceSubtype)
         import init.Underlying as PathType2, fixedSourceSubtype.Underlying as SourceSubtype
         extractPath[PathType2].matching[SourceSubtype]
       case ChimneyType.Path.EveryItem(init) =>
