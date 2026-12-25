@@ -30,7 +30,6 @@ final class EngineTestMacroExtension extends StandardMacroExtension { loader =>
       private lazy val TestWrapperType = Type.of[TestWrapper]
       private lazy val StringType = Type.of[String]
 
-      @scala.annotation.nowarn("msg=is never used")
       private def testWrapperSupport: IsValueType[TestWrapper] = {
         implicit val A: Type[TestWrapper] = TestWrapperType
         implicit val S: Type[String] = StringType
@@ -442,7 +441,6 @@ final class EngineTestMacroExtension extends StandardMacroExtension { loader =>
       private lazy val TestPossibleCtor =
         Type.Ctor1.fromUntyped[TestPossible](Type.Ctor1.of[TestPossible].asUntyped)
 
-      @scala.annotation.nowarn("msg=is never used")
       private def testPossibleSupport[Item0](item: Type[Item0]): IsOption[TestPossible[Item0]] = {
         implicit val Item: Type[Item0] = item
         implicit val Possible: Type[TestPossible[Item0]] = TestPossibleCtor[Item0]

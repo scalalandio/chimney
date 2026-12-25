@@ -90,7 +90,6 @@ trait OptionalValues { this: Derivation & hearth.MacroCommons & hearth.std.StdEx
 
     // Kept in a separate method (regular type parameters) - cross-quotes referencing existential-imported types
     // directly inside the `.map` lambda trip the plugin's workaround-method generation.
-    @scala.annotation.nowarn("msg=is never used")
     private def mkBuildInOptionSupport[Optional: Type, Value: Type]: Existential[OptionalValue[Optional, *]] =
       Existential[OptionalValue[Optional, *], Value](
         new OptionalValue[Optional, Value] {

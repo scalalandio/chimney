@@ -4,9 +4,8 @@ import io.scalaland.chimney.dsl.*
 import io.scalaland.chimney.fixtures.*
 import io.scalaland.chimney.javafixtures.*
 
-import scala.annotation.{nowarn, unused}
+import scala.annotation.unused
 
-@nowarn("msg=unused import")
 class TotalTransformerJavaEnumSpec extends ChimneySpec {
 
   test("fix issue #720 (Java enum declared with utility methods)") {

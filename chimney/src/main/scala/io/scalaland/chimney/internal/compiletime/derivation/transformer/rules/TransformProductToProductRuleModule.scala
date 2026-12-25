@@ -993,7 +993,6 @@ private[compiletime] trait TransformProductToProductRuleModule { this: Derivatio
       }
     }
 
-    @scala.annotation.nowarn("msg=never used") // on Scala 2.13 fromName/exact/possible are marked as unused 0_0
     private def findMatchingFallbackFields[From, To](toName: String)(implicit
         ctx: TransformationContext[From, To]
     ) = ctx.config.filterCurrentOverridesForFallbacks.view.flatMap { case to @ TransformerOverride.Fallback(fallback) =>

@@ -2,13 +2,10 @@ package io.scalaland.chimney
 
 import io.scalaland.chimney.dsl.*
 
-import scala.annotation.nowarn
-
 /** Verifies that [[dsl.PartialTransformerInto]] (.intoPartial.withX.transform) chains with various combinations of
   * data-carrying and type-only modifiers produce correct transformations — both from fresh expressions and from `val`
   * references.
   */
-@nowarn("msg=unused import")
 class PartialTransformerAllocationsSpec extends ChimneySpec {
 
   case class Source(a: Int, b: String, c: Double)

@@ -4,9 +4,8 @@ import io.scalaland.chimney.dsl.*
 import io.scalaland.chimney.fixtures.*
 import io.scalaland.chimney.javafixtures.*
 
-import scala.annotation.{nowarn, unused}
+import scala.annotation.unused
 
-@nowarn("msg=unused import")
 class PartialTransformerJavaEnumSpec extends ChimneySpec {
 
   test(

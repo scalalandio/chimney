@@ -62,13 +62,16 @@ private[compiletime] trait RuntimeDataStoreChains { this: hearth.MacroCommons =>
     object WrapperCall {
       def unapply(node: DestructuredExpr): Option[DestructuredExpr] = node match {
         case call: MethodCall if !call.method.isConstructor =>
-          instance(call).map(stripCasts).collect {
-            case wrapper: MethodCall if wrapper.method.isConstructor =>
-              valueArgs(wrapper) match {
-                case List(inner) => Some(inner)
-                case _           => None
-              }
-          }.flatten
+          instance(call)
+            .map(stripCasts)
+            .collect {
+              case wrapper: MethodCall if wrapper.method.isConstructor =>
+                valueArgs(wrapper) match {
+                  case List(inner) => Some(inner)
+                  case _           => None
+                }
+            }
+            .flatten
         case _ => None
       }
     }
@@ -86,10 +89,10 @@ private[compiletime] trait RuntimeDataStoreChains { this: hearth.MacroCommons =>
     }
 
     def baseConstructorArgs(node: DestructuredExpr): Option[List[UntypedExpr]] = stripCasts(node) match {
-      case Update(inner, _)                                  => baseConstructorArgs(inner)
-      case WrapperCall(inner)                                => baseConstructorArgs(inner)
-      case call: MethodCall if call.method.isConstructor     => Some(valueArgs(call).map(_.toUntypedExpr))
-      case _                                                 => None
+      case Update(inner, _)                              => baseConstructorArgs(inner)
+      case WrapperCall(inner)                            => baseConstructorArgs(inner)
+      case call: MethodCall if call.method.isConstructor => Some(valueArgs(call).map(_.toUntypedExpr))
+      case _                                             => None
     }
 
     val data = List.newBuilder[UntypedExpr]

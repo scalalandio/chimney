@@ -175,7 +175,6 @@ final class CatsChimneyMacroExtension extends ChimneyMacroExtension { loader =>
 
     // --- Handler #1: general `F[A] -> F[B]` via `cats.Traverse[F]` (SAME `F`) ---
     registerSpecialCase(new SpecialCaseHandler {
-      @scala.annotation.nowarn("msg=is never used")
       override def apply[From, To](implicit
           From: Type[From],
           To: Type[To]
@@ -195,7 +194,6 @@ final class CatsChimneyMacroExtension extends ChimneyMacroExtension { loader =>
 
     // --- Handler #2: `NonEmptyMap[A, B] -> NonEmptyMap[C, D]` (needs `cats.kernel.Order[C]`) ---
     registerSpecialCase(new SpecialCaseHandler {
-      @scala.annotation.nowarn("msg=is never used")
       override def apply[From, To](implicit
           From: Type[From],
           To: Type[To]
@@ -213,7 +211,6 @@ final class CatsChimneyMacroExtension extends ChimneyMacroExtension { loader =>
 
     // --- Handler #3: `NonEmptySet[A] -> NonEmptySet[B]` (needs `cats.kernel.Order[B]`) ---
     registerSpecialCase(new SpecialCaseHandler {
-      @scala.annotation.nowarn("msg=is never used")
       override def apply[From, To](implicit
           From: Type[From],
           To: Type[To]
@@ -231,7 +228,6 @@ final class CatsChimneyMacroExtension extends ChimneyMacroExtension { loader =>
 
     // --- Handler #4: `F[A] -> G[B]` via `cats.Traverse[F]` + `cats.arrow.FunctionK[F, G]` (`F ~> G`) ---
     registerSpecialCase(new SpecialCaseHandler {
-      @scala.annotation.nowarn("msg=is never used")
       override def apply[From, To](implicit
           From: Type[From],
           To: Type[To]

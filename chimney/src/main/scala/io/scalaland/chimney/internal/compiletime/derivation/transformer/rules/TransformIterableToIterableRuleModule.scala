@@ -34,7 +34,6 @@ private[compiletime] trait TransformIterableToIterableRuleModule {
     private def iteratorTypeCompat[A: Type]: Type[Iterator[A]] = Type.of[Iterator[A]]
 
     /** `{ val f = fn; val s = src; new ::(f(s.head), s.tail.map(f)) }` - total, since `src` is non-empty. */
-    @scala.annotation.nowarn("msg=is never used")
     private def consMapCompat[A: Type, B: Type](
         src: Expr[scala.collection.immutable.::[A]],
         fn: Expr[A => B]
