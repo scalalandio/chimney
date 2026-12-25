@@ -12,12 +12,16 @@ import scala.collection.Factory
   * {{{
   * {
   *   def transformbody$macro$N(int$macro$M: Int): Out = <derived body> // ValDefBuilder.ofDefN
-  *   new Transformer[Int, Out] { def transform(src: Int): Out = transformbody$macro$N(src) }
+  *   val transformer: Transformer[Int, Out] = (src: Int) => transformbody$macro$N(src)
+  *   transformer
   * }
   * }}}
-  * The derivation sees the generated def's `FreshName.FromType`-named parameter - this keeps the type-derived names in
-  * error messages ("derivation from int: ...") - while the instance method keeps its literal parameter names
-  * (`src`/`failFast`/`obj`/`patch`).
+  * The instance is a SAM-converted lambda, not an anonymous class: it compiles to an `invokedynamic`
+  * (`LambdaMetafactory`), so a derived instance - and with automatic derivation every `transformInto` call site - does
+  * not add a class file. Scala 2.13 does that only for traits without concrete members, which `Patcher` is, but
+  * `Transformer` and `PartialTransformer` are not: there they stay anonymous classes. The derivation sees the generated
+  * def's `FreshName.FromType`-named parameter - this keeps the type-derived names in error messages ("derivation from
+  * int: ...") - while the instance method keeps its literal parameter names (`src`/`failFast`/`obj`/`patch`).
   *
   * CROSS-QUOTES USAGE CONTRACT: an expr that is spliced has to be created inside the expr that is splicing it. This is
   * Hearth's canonical `ValDefBuilder`-recipe: the body derivation runs as a lazy `MIO` value (`.traverse`) OUTSIDE any
@@ -60,11 +64,17 @@ private[compiletime] trait ChimneyExprs { this: ChimneyDefinitions & hearth.Macr
           .ofDef1[From, To](FreshName.FromPrefix("transformbody"))
           .traverse { case (_, fromRef) => deriveBody(fromRef) }
           .map(_.build.use { callTransformBody =>
-            Expr.quote {
-              new io.scalaland.chimney.Transformer[From, To] {
-                def transform(src: From): To = Expr.splice(callTransformBody(Expr.quote(src)))
-              }
+            if (Environment.isScala3) Expr.quote {
+              val transformer: io.scalaland.chimney.Transformer[From, To] =
+                (src: From) => Expr.splice(callTransformBody(Expr.quote(src)))
+              transformer
             }
+            else
+              Expr.quote {
+                new io.scalaland.chimney.Transformer[From, To] {
+                  def transform(src: From): To = Expr.splice(callTransformBody(Expr.quote(src)))
+                }
+              }
           })
     }
 
@@ -92,12 +102,18 @@ private[compiletime] trait ChimneyExprs { this: ChimneyDefinitions & hearth.Macr
           )
           .traverse { case (_, (fromRef, failFastRef)) => deriveBody(fromRef, failFastRef) }
           .map(_.build.use { callTransformBody =>
-            Expr.quote {
-              new io.scalaland.chimney.PartialTransformer[From, To] {
-                def transform(src: From, failFast: Boolean): partial.Result[To] =
-                  Expr.splice(callTransformBody(Expr.quote(src), Expr.quote(failFast)))
-              }
+            if (Environment.isScala3) Expr.quote {
+              val transformer: io.scalaland.chimney.PartialTransformer[From, To] =
+                (src: From, failFast: Boolean) => Expr.splice(callTransformBody(Expr.quote(src), Expr.quote(failFast)))
+              transformer
             }
+            else
+              Expr.quote {
+                new io.scalaland.chimney.PartialTransformer[From, To] {
+                  def transform(src: From, failFast: Boolean): partial.Result[To] =
+                    Expr.splice(callTransformBody(Expr.quote(src), Expr.quote(failFast)))
+                }
+              }
           })
       }
     }
@@ -272,9 +288,9 @@ private[compiletime] trait ChimneyExprs { this: ChimneyDefinitions & hearth.Macr
           .traverse { case (_, (objRef, patchRef)) => deriveBody(objRef, patchRef) }
           .map(_.build.use { callPatchBody =>
             Expr.quote {
-              new io.scalaland.chimney.Patcher[A, Patch] {
-                def patch(obj: A, patch: Patch): A = Expr.splice(callPatchBody(Expr.quote(obj), Expr.quote(patch)))
-              }
+              val patcher: io.scalaland.chimney.Patcher[A, Patch] =
+                (obj: A, patch: Patch) => Expr.splice(callPatchBody(Expr.quote(obj), Expr.quote(patch)))
+              patcher
             }
           })
     }
