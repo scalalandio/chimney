@@ -109,6 +109,7 @@ val settings = Seq(
       "-Wconf:msg=Variable .+ undefined in comment for:s", // silence errors when there we're showing a buggy Expr in scaladoc comment
       "-Wconf:msg=a type was inferred to be kind-polymorphic `Nothing` to conform to:s", // silence warn that appeared after updating to Scala 2.13.18
       "-Wunused:patvars",
+      "-Wunused:nowarn", // sbt-tpolecat enables it, and the macro code using Scala 2 cross-quotes has to compile with it
       "-Xfatal-warnings",
       "-Xlint:adapted-args",
       "-Xlint:delayedinit-select",
@@ -153,7 +154,8 @@ val settings = Seq(
   // infer `Seq[String]` from their non-empty branch, so only this both-empty call needs the annotation).
   Test / compile / scalacOptions --= versions.fold(scalaVersion.value)(
     for3 = Seq.empty[String],
-    for2_13 = Seq.empty[String]
+    // test fixtures keep @nowarn that only Scala 3 needs (e.g. "unset private variable" of Java Bean fixtures)
+    for2_13 = Seq("-Wunused:nowarn")
   ),
   coverageExcludedPackages := ".*DefCache.*" // DefCache is kind-a experimental utility
 )

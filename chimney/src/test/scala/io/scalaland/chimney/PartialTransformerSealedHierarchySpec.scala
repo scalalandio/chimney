@@ -5,9 +5,8 @@ import io.scalaland.chimney.fixtures.*
 import io.scalaland.chimney.partial.syntax.*
 import io.scalaland.chimney.utils.OptionUtils.*
 
-import scala.annotation.{nowarn, unused}
+import scala.annotation.unused
 
-@nowarn("msg=unused import")
 class PartialTransformerSealedHierarchySpec extends ChimneySpec {
 
   test(
