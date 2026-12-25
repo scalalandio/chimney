@@ -177,12 +177,14 @@ type class instantiation.
     `Transformer.derive[From, To]` and `Transformer.define[From, To].buildTransformer` additionally:
     
     ```scala
-    new Transformer[From, To] {
-      def transform(src: From): To =
-        // use `src` as source expression for derivation (Expr[From])
-        ${ derivedToExpression: Expr[To] } // paste the derived expression as Transformer's `transform` body
-    }
+    val transformer: Transformer[From, To] = (src: From) =>
+      // use `src` as source expression for derivation (Expr[From])
+      ${ derivedToExpression: Expr[To] } // paste the derived expression as Transformer's `transform` body
+    transformer
     ```
+    
+    The instance is a lambda rather than an anonymous class, so that each derived instance does not add a class file
+    (on Scala 2.13 the lambda is wrapped by a single class shared by all derived instances).
     
     So only the methods that demand a type class would wrap the derived expression with it. Internally, almost all the time
     Chimney build just a `To` expression which attempt to compute the value in the leanest way possible.
