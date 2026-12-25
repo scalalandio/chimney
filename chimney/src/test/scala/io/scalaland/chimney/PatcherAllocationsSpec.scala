@@ -3,13 +3,10 @@ package io.scalaland.chimney
 import io.scalaland.chimney.dsl.*
 import io.scalaland.chimney.fixtures.PatchDomain.*
 
-import scala.annotation.nowarn
-
 /** Verifies that patcher DSL chains ([[dsl.PatcherDefinition]] / [[dsl.PatcherUsing]]) with various combinations of
   * data-carrying and type-only modifiers produce correct results — both from fresh expressions and from `val`
   * references (branching).
   */
-@nowarn("msg=unused import")
 class PatcherAllocationsSpec extends ChimneySpec {
 
   group("PatcherDefinition fresh expression chains") {

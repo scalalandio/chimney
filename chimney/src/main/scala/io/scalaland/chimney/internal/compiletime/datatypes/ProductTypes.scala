@@ -345,7 +345,7 @@ private[compiletime] trait ProductTypes { this: ChimneyDefinitions & hearth.Macr
               error => assertionFailed(s"Failed to call setter $name of ${Type.prettyPrint[A]}: $error"),
               result => {
                 import result.{Underlying as Returned, value as callExpr}
-                discardToUnitExpr[Returned](callExpr)
+                Expr.suppressUnused[Returned](callExpr)
               }
             )
           }
@@ -425,12 +425,6 @@ private[compiletime] trait ProductTypes { this: ChimneyDefinitions & hearth.Macr
           )
           // $COVERAGE-ON$
         }
-
-    private def discardToUnitExpr[R: Type](expr: Expr[R]): Expr[Unit] =
-      Expr.quote {
-        Expr.splice(expr)
-        ()
-      }
 
     def exprAsInstanceOfMethod[A: Type](args: List[ListMap[String, ??]])(expr: Expr[Any]): Product.Constructor[A] = {
       val parameters: Product.Parameters = ListMap.from(for {

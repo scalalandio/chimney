@@ -2,12 +2,9 @@ package io.scalaland.chimney
 
 import io.scalaland.chimney.dsl.*
 
-import scala.annotation.nowarn
-
 /** Verifies that [[dsl.TransformerInto]] (.into.withX.transform) chains with various combinations of data-carrying and
   * type-only modifiers produce correct transformations — both from fresh expressions and from `val` references.
   */
-@nowarn("msg=unused import")
 class TotalTransformerAllocationsSpec extends ChimneySpec {
 
   case class Source(a: Int, b: String, c: Double)
@@ -118,6 +115,66 @@ class TotalTransformerAllocationsSpec extends ChimneySpec {
       // original base still works independently
       val r2 = base.transform
       r2 ==> TargetExtra(1, "hello", 3.14, 1L)
+    }
+  }
+
+  group("every value passed to a modifier is evaluated exactly once") {
+
+    test("fresh expression chain") {
+      var evaluations = 0
+      def next(): Long = { evaluations += 1; evaluations.toLong }
+      src
+        .into[TargetExtra]
+        .withFieldConst(_.d, next())
+        .enableMethodAccessors
+        .withFieldConst(_.a, next().toInt)
+        .transform ==> TargetExtra(2, "hello", 3.14, 1L)
+      evaluations ==> 2
+    }
+
+    test("chain continued from a val") {
+      var evaluations = 0
+      def next(): Long = { evaluations += 1; evaluations.toLong }
+      val base = src.into[TargetExtra].withFieldConst(_.d, next())
+      base.withFieldConst(_.a, next().toInt).transform ==> TargetExtra(2, "hello", 3.14, 1L)
+      evaluations ==> 2
+    }
+
+    test("transformer definition") {
+      var evaluations = 0
+      def next(): Long = { evaluations += 1; evaluations.toLong }
+      val transformer = Transformer
+        .define[Source, TargetExtra]
+        .withFieldConst(_.d, next())
+        .enableMethodAccessors
+        .withFieldConst(_.a, next().toInt)
+        .buildTransformer
+      transformer.transform(src) ==> TargetExtra(2, "hello", 3.14, 1L)
+      transformer.transform(src) ==> TargetExtra(2, "hello", 3.14, 1L)
+      evaluations ==> 2
+    }
+
+    test("source expression") {
+      var evaluations = 0
+      def source(): Source = { evaluations += 1; src }
+      source().into[TargetExtra].withFieldConst(_.d, 7L).transform ==> TargetExtra(1, "hello", 3.14, 7L)
+      evaluations ==> 1
+    }
+
+    test("inlined chain") {
+      import io.scalaland.chimney.inlined.*
+      var evaluations = 0
+      var sourceEvaluations = 0
+      def next(): Long = { evaluations += 1; evaluations.toLong }
+      def source(): Source = { sourceEvaluations += 1; src }
+      source()
+        .into[TargetExtra]
+        .withFieldConst(_.d, next())
+        .enableMethodAccessors
+        .withFieldConst(_.a, next().toInt)
+        .transform ==> TargetExtra(2, "hello", 3.14, 1L)
+      evaluations ==> 2
+      sourceEvaluations ==> 1
     }
   }
 }

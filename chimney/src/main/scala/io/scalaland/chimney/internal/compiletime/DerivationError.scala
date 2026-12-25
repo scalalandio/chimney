@@ -34,8 +34,14 @@ object DerivationError {
         case PolicyViolation(message) =>
           message.linesIterator.map("  " + _).mkString("\n")
         case MacroException(exception) =>
+          // Hearth reports a StackOverflowError wrapped in a new one created after the stack unwound, so only the
+          // original one shows the recursion that overflowed.
+          val thrownAt = exception match {
+            case _: StackOverflowError if exception.getCause != null => exception.getCause
+            case _                                                   => exception
+          }
           val stackTrace =
-            exception.getStackTrace.view
+            thrownAt.getStackTrace.view
               .take(10)
               .map(ste => s"  \t${Console.RED}$ste${Console.RESET}")
               .mkString("\n") + s"\n  \t${Console.RED}...${Console.RESET}"

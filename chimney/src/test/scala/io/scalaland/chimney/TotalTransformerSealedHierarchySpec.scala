@@ -3,9 +3,8 @@ package io.scalaland.chimney
 import io.scalaland.chimney.dsl.*
 import io.scalaland.chimney.fixtures.*
 
-import scala.annotation.{nowarn, unused}
+import scala.annotation.unused
 
-@nowarn("msg=unused import")
 class TotalTransformerSealedHierarchySpec extends ChimneySpec {
 
   test(
