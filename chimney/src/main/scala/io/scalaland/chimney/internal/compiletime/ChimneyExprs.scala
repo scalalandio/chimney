@@ -19,9 +19,10 @@ import scala.collection.Factory
   * The instance is a SAM-converted lambda, not an anonymous class: it compiles to an `invokedynamic`
   * (`LambdaMetafactory`), so a derived instance - and with automatic derivation every `transformInto` call site - does
   * not add a class file. Scala 2.13 does that only for traits without concrete members, which `Patcher` is, but
-  * `Transformer` and `PartialTransformer` are not: there they stay anonymous classes. The derivation sees the generated
-  * def's `FreshName.FromType`-named parameter - this keeps the type-derived names in error messages ("derivation from
-  * int: ...") - while the instance method keeps its literal parameter names (`src`/`failFast`/`obj`/`patch`).
+  * `Transformer` and `PartialTransformer` are not: there the lambda goes through
+  * [[io.scalaland.chimney.internal.runtime.LambdaInstances]]. The derivation sees the generated def's
+  * `FreshName.FromType`-named parameter - this keeps the type-derived names in error messages ("derivation from int:
+  * ...") - while the instance method keeps its literal parameter names (`src`/`failFast`/`obj`/`patch`).
   *
   * CROSS-QUOTES USAGE CONTRACT: an expr that is spliced has to be created inside the expr that is splicing it. This is
   * Hearth's canonical `ValDefBuilder`-recipe: the body derivation runs as a lazy `MIO` value (`.traverse`) OUTSIDE any
@@ -71,8 +72,8 @@ private[compiletime] trait ChimneyExprs { this: ChimneyDefinitions & hearth.Macr
             }
             else
               Expr.quote {
-                new io.scalaland.chimney.Transformer[From, To] {
-                  def transform(src: From): To = Expr.splice(callTransformBody(Expr.quote(src)))
+                io.scalaland.chimney.internal.runtime.LambdaInstances.transformer[From, To] { (src: From) =>
+                  Expr.splice(callTransformBody(Expr.quote(src)))
                 }
               }
           })
@@ -109,8 +110,8 @@ private[compiletime] trait ChimneyExprs { this: ChimneyDefinitions & hearth.Macr
             }
             else
               Expr.quote {
-                new io.scalaland.chimney.PartialTransformer[From, To] {
-                  def transform(src: From, failFast: Boolean): partial.Result[To] =
+                io.scalaland.chimney.internal.runtime.LambdaInstances.partialTransformer[From, To] {
+                  (src: From, failFast: Boolean) =>
                     Expr.splice(callTransformBody(Expr.quote(src), Expr.quote(failFast)))
                 }
               }
