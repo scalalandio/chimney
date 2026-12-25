@@ -2,7 +2,6 @@ package io.scalaland.chimney.internal.compiletime.derivation.patcher
 
 import io.scalaland.chimney.{dsl, Patcher}
 import io.scalaland.chimney.internal.compiletime.PlatformBridge
-import io.scalaland.chimney.internal.compiletime.derivation.RuntimeDataStoreFlattening
 import io.scalaland.chimney.internal.runtime
 
 import scala.reflect.macros.blackbox
@@ -20,12 +19,10 @@ final class PatcherMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) wit
   ](
       pc: Expr[io.scalaland.chimney.dsl.PatcherConfiguration[ImplicitScopeFlags]]
   ): c.Expr[A] = retypecheck {
-    import RuntimeDataStoreFlattening.{EmptyBase, OpaqueBase}
     // Called by PatcherUsing => prefix is PatcherUsing (constructor args: obj, objPatch, pd)
-    val (base, data) = RuntimeDataStoreFlattening.analyzeChain(c.prefix.tree)(c)
-    val result: Option[c.Expr[A]] = base match {
-      case EmptyBase =>
-        RuntimeDataStoreFlattening.extractBaseConstructorArgs(c.prefix.tree)(c).collect {
+    val result: Option[c.Expr[A]] = analyzeRuntimeDataChain(c.prefix.tree) match {
+      case RuntimeDataChain.EmptyBase(data, baseConstructorArgs) =>
+        baseConstructorArgs.collect {
           case args if args.sizeIs >= 2 =>
             val rds =
               if (data.nonEmpty)
@@ -43,8 +40,7 @@ final class PatcherMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) wit
             )
             c.Expr[A](q"{ ${Expr.suppressUnused(pc)}; $body }")
         }
-      case OpaqueBase(baseTree) =>
-        val bt = baseTree.asInstanceOf[c.universe.Tree]
+      case RuntimeDataChain.OpaqueBase(bt, data) =>
         val baseName = TermName(c.freshName("chainBase"))
         val rds =
           if (data.nonEmpty)
@@ -81,20 +77,17 @@ final class PatcherMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) wit
   ](
       pc: Expr[io.scalaland.chimney.dsl.PatcherConfiguration[ImplicitScopeFlags]]
   ): Expr[Patcher[A, Patch]] = retypecheck {
-    import RuntimeDataStoreFlattening.{EmptyBase, OpaqueBase}
     // Called by PatcherDefinition => prefix is PatcherDefinition
-    val (base, data) = RuntimeDataStoreFlattening.analyzeChain(c.prefix.tree)(c)
-    val rds: c.Expr[dsl.PatcherDefinitionCommons.RuntimeDataStore] = base match {
-      case EmptyBase if data.nonEmpty =>
+    val rds: c.Expr[dsl.PatcherDefinitionCommons.RuntimeDataStore] = analyzeRuntimeDataChain(c.prefix.tree) match {
+      case RuntimeDataChain.EmptyBase(data, _) if data.nonEmpty =>
         c.Expr[dsl.PatcherDefinitionCommons.RuntimeDataStore](
           q"_root_.io.scalaland.chimney.internal.runtime.RuntimeDataStore.wrap(_root_.scala.Array[Any](..$data))"
         )
-      case EmptyBase =>
+      case _: RuntimeDataChain.EmptyBase =>
         c.Expr[dsl.PatcherDefinitionCommons.RuntimeDataStore](
           q"_root_.io.scalaland.chimney.internal.runtime.RuntimeDataStore.empty"
         )
-      case OpaqueBase(baseTree) if data.nonEmpty =>
-        val bt = baseTree.asInstanceOf[c.universe.Tree]
+      case RuntimeDataChain.OpaqueBase(bt, data) if data.nonEmpty =>
         c.Expr[dsl.PatcherDefinitionCommons.RuntimeDataStore](
           q"$bt.runtimeData.prependedAll(_root_.scala.Array[Any](..$data))"
         )

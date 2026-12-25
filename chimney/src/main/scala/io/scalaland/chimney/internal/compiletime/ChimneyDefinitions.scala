@@ -14,7 +14,8 @@ private[compiletime] trait ChimneyDefinitions
     with datatypes.SealedHierarchies
     with datatypes.ValueClasses
     with datatypes.SingletonTypes
-    with datatypes.StdExtensionsLoading {
+    with datatypes.StdExtensionsLoading
+    with derivation.RuntimeDataStoreChains {
   this: hearth.MacroCommons & hearth.std.StdExtensions =>
 
   // $COVERAGE-OFF$It's testable in (Scala-CLI) snippets and not really in normal tests with coverage

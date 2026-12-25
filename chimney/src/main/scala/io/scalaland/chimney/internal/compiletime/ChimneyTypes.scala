@@ -471,10 +471,6 @@ private[compiletime] trait ChimneyTypes { this: ChimneyDefinitions & hearth.Macr
       Type.Ctor2.UpperBounded.of[Any, String, runtime.RefinedJavaEnum]
 
     object PartialOuterTransformer extends Type.Ctor4[integrations.PartialOuterTransformer] {
-      // See reapplyLeadingTypeArgsCompat for why the wildcards are not just `Type.of[F[From, To, ?, ?]]`.
-      private lazy val inferredUntyped: UntypedType =
-        Type.of[integrations.PartialOuterTransformer[Any, Any, ?, ?]].asUntyped
-
       private lazy val ctor: Type.Ctor4[integrations.PartialOuterTransformer] =
         Type.Ctor4.of[integrations.PartialOuterTransformer]
 
@@ -485,14 +481,10 @@ private[compiletime] trait ChimneyTypes { this: ChimneyDefinitions & hearth.Macr
       override def asUntyped: UntypedType = ctor.asUntyped
 
       def inferred[From: Type, To: Type]: ExistentialType =
-        reapplyLeadingTypeArgsCompat(inferredUntyped, List(Type[From].asUntyped, Type[To].asUntyped)).as_??
+        Type.of[integrations.PartialOuterTransformer[From, To, ?, ?]].as_??
     }
 
     object TotalOuterTransformer extends Type.Ctor4[integrations.TotalOuterTransformer] {
-      // See reapplyLeadingTypeArgsCompat for why the wildcards are not just `Type.of[F[From, To, ?, ?]]`.
-      private lazy val inferredUntyped: UntypedType =
-        Type.of[integrations.TotalOuterTransformer[Any, Any, ?, ?]].asUntyped
-
       private lazy val ctor: Type.Ctor4[integrations.TotalOuterTransformer] =
         Type.Ctor4.of[integrations.TotalOuterTransformer]
 
@@ -503,17 +495,13 @@ private[compiletime] trait ChimneyTypes { this: ChimneyDefinitions & hearth.Macr
       override def asUntyped: UntypedType = ctor.asUntyped
 
       def inferred[From: Type, To: Type]: ExistentialType =
-        reapplyLeadingTypeArgsCompat(inferredUntyped, List(Type[From].asUntyped, Type[To].asUntyped)).as_??
+        Type.of[integrations.TotalOuterTransformer[From, To, ?, ?]].as_??
     }
 
     lazy val DefaultValue: Type.Ctor1[integrations.DefaultValue] =
       Type.Ctor1.of[integrations.DefaultValue]
 
     object OptionalValue extends Type.Ctor2[integrations.OptionalValue] {
-      // See reapplyLeadingTypeArgsCompat for why the wildcard is not just `Type.of[F[Optional, ?]]`.
-      private lazy val inferredUntyped: UntypedType =
-        Type.of[integrations.OptionalValue[Any, ?]].asUntyped
-
       private lazy val ctor: Type.Ctor2[integrations.OptionalValue] = Type.Ctor2.of[integrations.OptionalValue]
 
       def apply[Optional: Type, Value: Type]: Type[integrations.OptionalValue[Optional, Value]] =
@@ -522,14 +510,10 @@ private[compiletime] trait ChimneyTypes { this: ChimneyDefinitions & hearth.Macr
       override def asUntyped: UntypedType = ctor.asUntyped
 
       def inferred[Optional: Type]: ExistentialType =
-        reapplyLeadingTypeArgsCompat(inferredUntyped, List(Type[Optional].asUntyped)).as_??
+        Type.of[integrations.OptionalValue[Optional, ?]].as_??
     }
 
     object PartiallyBuildIterable extends Type.Ctor2[integrations.PartiallyBuildIterable] {
-      // See reapplyLeadingTypeArgsCompat for why the wildcard is not just `Type.of[F[Collection, ?]]`.
-      private lazy val inferredUntyped: UntypedType =
-        Type.of[integrations.PartiallyBuildIterable[Any, ?]].asUntyped
-
       private lazy val ctor: Type.Ctor2[integrations.PartiallyBuildIterable] =
         Type.Ctor2.of[integrations.PartiallyBuildIterable]
 
@@ -539,17 +523,13 @@ private[compiletime] trait ChimneyTypes { this: ChimneyDefinitions & hearth.Macr
       override def asUntyped: UntypedType = ctor.asUntyped
 
       def inferred[Collection: Type]: ExistentialType =
-        reapplyLeadingTypeArgsCompat(inferredUntyped, List(Type[Collection].asUntyped)).as_??
+        Type.of[integrations.PartiallyBuildIterable[Collection, ?]].as_??
     }
 
     lazy val PartiallyBuildMap: Type.Ctor3[integrations.PartiallyBuildMap] =
       Type.Ctor3.of[integrations.PartiallyBuildMap]
 
     object TotallyBuildIterable extends Type.Ctor2[integrations.TotallyBuildIterable] {
-      // See reapplyLeadingTypeArgsCompat for why the wildcard is not just `Type.of[F[Collection, ?]]`.
-      private lazy val inferredUntyped: UntypedType =
-        Type.of[integrations.TotallyBuildIterable[Any, ?]].asUntyped
-
       private lazy val ctor: Type.Ctor2[integrations.TotallyBuildIterable] =
         Type.Ctor2.of[integrations.TotallyBuildIterable]
 
@@ -559,7 +539,7 @@ private[compiletime] trait ChimneyTypes { this: ChimneyDefinitions & hearth.Macr
       override def asUntyped: UntypedType = ctor.asUntyped
 
       def inferred[Collection: Type]: ExistentialType =
-        reapplyLeadingTypeArgsCompat(inferredUntyped, List(Type[Collection].asUntyped)).as_??
+        Type.of[integrations.TotallyBuildIterable[Collection, ?]].as_??
     }
 
     lazy val TotallyBuildMap: Type.Ctor3[integrations.TotallyBuildMap] =

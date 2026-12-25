@@ -3,7 +3,6 @@ package io.scalaland.chimney.internal.compiletime.derivation.patcher
 import io.scalaland.chimney.dsl.PatcherDefinition
 import io.scalaland.chimney.Patcher
 import io.scalaland.chimney.internal.compiletime.PlatformBridge
-import io.scalaland.chimney.internal.compiletime.derivation.RuntimeDataStoreFlattening
 import io.scalaland.chimney.internal.runtime
 
 import scala.quoted.{Expr, Quotes, Type}
@@ -22,7 +21,7 @@ final class PatcherMacros(q: Quotes) extends PlatformBridge(q) with Derivation w
       pc: Expr[PatcherDefinition[A, Patch, Overrides, Flags]]
   ): Expr[Patcher[A, Patch]] =
     derivePatcher[A, Patch, Overrides, Flags, ImplicitScopeFlags](runtimeDataStore =
-      RuntimeDataStoreFlattening.flattenedRuntimeDataStore(pc)(pc => '{ $pc.runtimeData })
+      flattenedRuntimeDataStore(pc)(pc => '{ $pc.runtimeData })
     )
 
   def derivePatcherWithDefaults[
@@ -79,10 +78,12 @@ object PatcherMacros {
       obj: Expr[A],
       patch: Expr[Patch],
       pd: Expr[PatcherDefinition[A, Patch, Overrides, Flags]]
-  )(using q: Quotes): Expr[A] =
-    new PatcherMacros(q).derivePatcherResult[A, Patch, Overrides, Flags, ImplicitScopeFlags](
+  )(using q: Quotes): Expr[A] = {
+    val macros = new PatcherMacros(q)
+    macros.derivePatcherResult[A, Patch, Overrides, Flags, ImplicitScopeFlags](
       obj,
       patch,
-      RuntimeDataStoreFlattening.flattenedRuntimeDataStore(pd)(pd => '{ $pd.runtimeData })
+      macros.flattenedRuntimeDataStore(pd)(pd => '{ $pd.runtimeData })
     )
+  }
 }
