@@ -798,157 +798,118 @@ private[compiletime] trait TransformProductToProductRuleModule { this: Derivatio
         case partialConstructorArguments =>
           // We're constructing:
           // '{
-          //   lazy val res1 = ...
-          //   lazy val res2 = ...
-          //   lazy val res3 = ...
-          //   ...
-          //
-          //   if (${ failFast }) {
-          //     res1.flatMap { $name1 =>
-          //       res2.flatMap { $name2 =>
-          //         res3.flatMap { $name3 =>
-          //           ...
-          //            resN.map { $nameN => ${ constructor } }
-          //         }
+          //   val res1 = ...
+          //   if (${ failFast } && res1.isInstanceOf[partial.Result.Errors]) res1
+          //   else {
+          //     val res2 = ...
+          //     if (${ failFast } && res2.isInstanceOf[partial.Result.Errors]) res2
+          //     else {
+          //       ...
+          //       val resN = ...
+          //       var allerrors: Errors = null
+          //       allerrors = io.scalaland.chimney.internal.runtime.ResultUtils.mergeNullable(allerrors, res1)
+          //       ...
+          //       allerrors = io.scalaland.chimney.internal.runtime.ResultUtils.mergeNullable(allerrors, resN)
+          //       if (allerrors == null) {
+          //         partial.Result.Value(${ constructor }) // using res1.asInstanceOf[partial.Result.Value[Tpe]].value, ...
+          //       } else {
+          //         allerrors
           //       }
-          //     }
-          //   } else {
-          //     var allerrors: Errors = null
-          //     allerrors = io.scalaland.chimney.internal.runtime.ResultUtils.mergeNullable(allerrors, ${ res1 })
-          //     allerrors = io.scalaland.chimney.internal.runtime.ResultUtils.mergeNullable(allerrors, ${ res2 })
-          //     allerrors = io.scalaland.chimney.internal.runtime.ResultUtils.mergeNullable(allerrors, ${ res3 })
-          //     ...
-          //     if (allerrors == null) {
-          //       ${ constructor } // using res1.asInstanceOf[partial.Result.Value[Tpe]].value, ...
-          //     } else {
-          //       allerrors
           //     }
           //   }
           // }
-          TransformationExpr.fromPartial(
-            partialConstructorArguments
-              .traverse[ValDefs, (String, Existential[PartialExpr])] {
-                case (name: String, expr: Existential[PartialExpr]) =>
-                  // We start by building this initial block of '{ lazy val resN = ${ derivedResultTo } }
-                  import expr.{Underlying as Res, value as partialResultExpr}
-                  ValDefs
-                    .createLazy(partialResultExpr, FreshName.FromPrefix("res"))
-                    .map { (inner: Expr[partial.Result[Res]]) =>
-                      name -> Existential[PartialExpr, Res](inner)
+          // Fail-fast stops at the first failed result, as `res1.flatMap(a => res2.flatMap(b => ...))` would, while
+          // being a flat sequence of plain vals: the `flatMap` chain needs every result to be a `lazy val` (shared
+          // with the error-accumulating branch) and a lambda per field capturing all the previous values. After the
+          // last result in the fail-fast mode no earlier result failed, so the error merging returns the last error.
+          ctx match {
+            // $COVERAGE-OFF$should never happen unless we messed up
+            case TransformationContext.ForTotal(_) =>
+              assertionFailed("Expected partial, got total")
+            // $COVERAGE-ON$
+            case TransformationContext.ForPartial(_, failFast) =>
+              def accumulateErrors(
+                  evaluatedPartials: List[(String, Existential[PartialExpr])]
+              ): Expr[partial.Result[ToOrPartialTo]] =
+                ValDefs
+                  .createVar[partial.Result.Errors](
+                    nullExpr.asInstanceOfExpr[partial.Result.Errors](using NullType, implicitly),
+                    FreshName.FromPrefix("allerrors")
+                  )
+                  .use { case (allerrors, setAllErrors) =>
+                    val mergeErrorsStatements = evaluatedPartials.map { case (_, result) =>
+                      import result.{Underlying, value as expr}
+                      // Here, we're building:
+                      // '{ allerrors = io.scalaland.chimney.internal.runtime.ResultUtils.mergeNullable(allerrors, ${ resN }) }
+                      setAllErrors(ChimneyExpr.PartialResult.Errors.mergeResultNullable(allerrors, expr))
                     }
-              }
-              .use { (partialsAsLazy: List[(String, Existential[PartialExpr])]) =>
-                val failFastBranch: Expr[partial.Result[ToOrPartialTo]] = {
-                  // Here, we're building:
-                  // '{
-                  //   res1.flatMap { $name1 =>
-                  //     res2.flatMap { $name2 =>
-                  //       res3.flatMap { $name3 =>
-                  //         ...
-                  //          resN.map { $nameN => ${ constructor } }
-                  //       }
-                  //     }
-                  // } }
-                  def nestFlatMaps(
-                      unusedPartials: List[(String, Existential[PartialExpr])],
-                      constructorArguments: Product.Arguments
-                  ): Expr[partial.Result[ToOrPartialTo]] = unusedPartials match {
-                    // Should never happen
-                    case Nil => ???
-                    // last result to compose in - use .map instead of .flatMap
-                    case (name, res) :: Nil =>
-                      import res.{Underlying as Res, value as resultToMap}
-                      resultToMap.map(LambdaBuilder.of1[Res]().buildWith { (innerExpr: Expr[Res]) =>
-                        constructor(constructorArguments + (name -> innerExpr.as_??))
-                      })
-                    // use .flatMap
-                    case (name, res) :: tail =>
-                      import res.{Underlying as Res, value as resultToFlatMap}
-                      resultToFlatMap.flatMap(
-                        LambdaBuilder.of1[Res]().buildWith { (innerExpr: Expr[Res]) =>
-                          nestFlatMaps(tail, constructorArguments + (name -> innerExpr.as_??))
-                        }
+                    // Here, we're building:
+                    // '{ partial.Result.Value(${ constructor }) } // using res1.asInstanceOf[partial.Result.Value[Tpe]].value, ...
+                    // (hoisted before the quote - Scala 2 cross-quotes cannot reify splices referencing cake members)
+                    val constructedExpr: Expr[partial.Result[ToOrPartialTo]] = ChimneyExpr.PartialResult
+                      .Value[ToOrPartialTo](
+                        constructor(
+                          totalConstructorArguments ++ evaluatedPartials.map { case (name, result) =>
+                            import result.Underlying as Res
+                            name -> result.mapK[Expr] { _ => (expr: Expr[partial.Result[Res]]) =>
+                              expr.asInstanceOfExpr[partial.Result.Value[Res]].value
+                            }
+                          }
+                        )
                       )
+                      .upcast[partial.Result[ToOrPartialTo]]
+                    val allErrorsExpr: Expr[partial.Result[ToOrPartialTo]] =
+                      allerrors.upcast[partial.Result[ToOrPartialTo]]
+                    // Here, we're building:
+                    // '{ if (allerrors == null) $ifBlock else $elseBock }
+                    val checkErrorsExpr: Expr[partial.Result[ToOrPartialTo]] = Expr.quote {
+                      if (Expr.splice(allerrors) == null) Expr.splice(constructedExpr)
+                      else Expr.splice(allErrorsExpr)
+                    }
+                    mergeErrorsStatements.foldRight(checkErrorsExpr) { (statement, acc) =>
+                      Expr.quote {
+                        Expr.splice(statement)
+                        Expr.splice(acc)
+                      }
+                    }
                   }
 
-                  nestFlatMaps(partialsAsLazy.toList, totalConstructorArguments)
-                }
-
-                val fullErrorBranch: Expr[partial.Result[ToOrPartialTo]] =
-                  // Here, we're building:
-                  // '{
-                  //   var allerrors: Errors = null
-                  //   allerrors = io.scalaland.chimney.internal.runtime.ResultUtils.mergeNullable(allerrors, ${ res1 })
-                  //   allerrors = io.scalaland.chimney.internal.runtime.ResultUtils.mergeNullable(allerrors, ${ res2 })
-                  //   allerrors = io.scalaland.chimney.internal.runtime.ResultUtils.mergeNullable(allerrors, ${ res3 })
-                  //   ...
-                  //   if (allerrors == null) {
-                  //     partial.Result.Value(${ constructor }) // using res1.asInstanceOf[partial.Result.Value[Tpe]].value, ...
-                  //   } else {
-                  //     allerrors
-                  //   }
-                  // }
-                  ValDefs
-                    .createVar[partial.Result.Errors](
-                      nullExpr.asInstanceOfExpr[partial.Result.Errors](using NullType, implicitly),
-                      FreshName.FromPrefix("allerrors")
-                    )
-                    .use { case (allerrors, setAllErrors) =>
-                      val mergeErrorsStatements = partialsAsLazy.map { case (_, result) =>
-                        import result.{Underlying, value as expr}
-                        // Here, we're building:
-                        // '{ allerrors = io.scalaland.chimney.internal.runtime.ResultUtils.mergeNullable(allerrors, ${ resN }) }
-                        setAllErrors(ChimneyExpr.PartialResult.Errors.mergeResultNullable(allerrors, expr))
-                      }
-                      // Here, we're building:
-                      // '{ partial.Result.Value(${ constructor }) } // using res1.asInstanceOf[partial.Result.Value[Tpe]].value, ...
-                      // (hoisted before the quote - Scala 2 cross-quotes cannot reify splices referencing cake members)
-                      val constructedExpr: Expr[partial.Result[ToOrPartialTo]] = ChimneyExpr.PartialResult
-                        .Value[ToOrPartialTo](
-                          constructor(
-                            totalConstructorArguments ++ partialsAsLazy.map { case (name, result) =>
-                              import result.Underlying as Res
-                              name -> result.mapK[Expr] { _ => (expr: Expr[partial.Result[Res]]) =>
-                                expr.asInstanceOfExpr[partial.Result.Value[Res]].value
-                              }
-                            }
-                          )
-                        )
-                        .upcast[partial.Result[ToOrPartialTo]]
-                      val allErrorsExpr: Expr[partial.Result[ToOrPartialTo]] =
-                        allerrors.upcast[partial.Result[ToOrPartialTo]]
-                      // Here, we're building:
-                      // '{ if (allerrors == null) $ifBlock else $elseBock }
-                      val checkErrorsExpr: Expr[partial.Result[ToOrPartialTo]] = Expr.quote {
-                        if (Expr.splice(allerrors) == null) Expr.splice(constructedExpr)
-                        else Expr.splice(allErrorsExpr)
-                      }
-                      mergeErrorsStatements.foldRight(checkErrorsExpr) { (statement, acc) =>
-                        Expr.quote {
-                          Expr.splice(statement)
-                          Expr.splice(acc)
-                        }
-                      }
-                    }
-
-                ctx match {
-                  // $COVERAGE-OFF$should never happen unless we messed up
-                  case TransformationContext.ForTotal(_) =>
-                    assertionFailed("Expected partial, got total")
-                  // $COVERAGE-ON$
-                  case TransformationContext.ForPartial(_, failFast) =>
-                    // Finally, we are combining:
-                    // if (${ failFast }) {
-                    //   ${ failFastBranch }
-                    // } else {
-                    //   ${ fullErrorBranch }
-                    // }
-                    Expr.quote {
-                      if (Expr.splice(failFast)) Expr.splice(failFastBranch) else Expr.splice(fullErrorBranch)
-                    }
+              // Here, we're building:
+              // '{ if (${ failFast } && resN.isInstanceOf[partial.Result.Errors]) resN else ${ rest } }
+              def stopOnFailureIfFailFast[Res: Type](
+                  result: Expr[partial.Result[Res]],
+                  rest: Expr[partial.Result[ToOrPartialTo]]
+              ): Expr[partial.Result[ToOrPartialTo]] = {
+                val failedResult: Expr[partial.Result[ToOrPartialTo]] =
+                  result.asInstanceOfExpr[partial.Result[ToOrPartialTo]]
+                Expr.quote {
+                  if (Expr.splice(failFast) && Expr.splice(result).isInstanceOf[partial.Result.Errors])
+                    Expr.splice(failedResult)
+                  else Expr.splice(rest)
                 }
               }
-          )
+
+              def evaluateInOrder(
+                  remainingPartials: List[(String, Existential[PartialExpr])],
+                  evaluatedPartialsReversed: List[(String, Existential[PartialExpr])]
+              ): Expr[partial.Result[ToOrPartialTo]] = remainingPartials match {
+                case Nil                       => accumulateErrors(evaluatedPartialsReversed.reverse)
+                case (name, expr) :: remaining =>
+                  import expr.{Underlying as Res, value as partialResultExpr}
+                  // Here, we're building:
+                  // '{ val resN = ${ derivedResultTo }; ${ rest } }
+                  ValDefs.createVal(partialResultExpr, FreshName.FromPrefix("res")).use {
+                    (result: Expr[partial.Result[Res]]) =>
+                      val rest = evaluateInOrder(
+                        remaining,
+                        (name -> Existential[PartialExpr, Res](result)) :: evaluatedPartialsReversed
+                      )
+                      if (remaining.isEmpty) rest else stopOnFailureIfFailFast[Res](result, rest)
+                  }
+              }
+
+              TransformationExpr.fromPartial(evaluateInOrder(partialConstructorArguments, Nil))
+          }
       }
     }
 
