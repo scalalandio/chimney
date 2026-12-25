@@ -26,7 +26,7 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
   ](
       tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
-  ): Expr[To] = retypecheck(
+  ): Expr[To] =
     // Called by TransformerInto => prefix is TransformerInto
     flattenedTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](tc)(
       deriveTotalTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](_, _)
@@ -39,12 +39,11 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
         c.Expr[To](q"{ ${Expr.suppressUnused(tc)}; $body }")
       }
     )
-  )
 
   def deriveTotalTransformerWithDefaults[
       From: WeakTypeTag,
       To: WeakTypeTag
-  ]: Expr[Transformer[From, To]] = retypecheck(
+  ]: Expr[Transformer[From, To]] =
     resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
       import implicitScopeFlagsType.Underlying as ImplicitScopeFlags
       deriveTotalTransformer[
@@ -55,7 +54,6 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
         ImplicitScopeFlags
       ](ChimneyExpr.RuntimeDataStore.empty)
     }
-  )
 
   def deriveTotalTransformerWithConfig[
       From: WeakTypeTag,
@@ -65,7 +63,7 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
   ](
       tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
-  ): Expr[Transformer[From, To]] = retypecheck {
+  ): Expr[Transformer[From, To]] = {
     // Called by TransformerDefinition => prefix is TransformerDefinition
     val rds = flattenedDefinitionRDS(q"${c.prefix.tree}.runtimeData")
     val body = deriveTotalTransformer[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](rds)
@@ -80,7 +78,7 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
   ](
       tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
-  ): Expr[partial.Result[To]] = retypecheck(
+  ): Expr[partial.Result[To]] =
     // Called by PartialTransformerInto => prefix is PartialTransformerInto
     flattenedPartialTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](
       tc,
@@ -97,7 +95,6 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
         c.Expr[partial.Result[To]](q"{ ${Expr.suppressUnused(tc)}; $body }")
       }
     )
-  )
 
   def derivePartialTransformationWithConfigFailFast[
       From: WeakTypeTag,
@@ -107,7 +104,7 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
   ](
       tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
-  ): Expr[partial.Result[To]] = retypecheck(
+  ): Expr[partial.Result[To]] =
     // Called by PartialTransformerInto => prefix is PartialTransformerInto
     flattenedPartialTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](
       tc,
@@ -124,12 +121,11 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
         c.Expr[partial.Result[To]](q"{ ${Expr.suppressUnused(tc)}; $body }")
       }
     )
-  )
 
   def derivePartialTransformerWithDefaults[
       From: WeakTypeTag,
       To: WeakTypeTag
-  ]: c.universe.Expr[PartialTransformer[From, To]] = retypecheck(
+  ]: c.universe.Expr[PartialTransformer[From, To]] =
     resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
       import implicitScopeFlagsType.Underlying
       derivePartialTransformer[
@@ -140,7 +136,6 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
         implicitScopeFlagsType.Underlying
       ](ChimneyExpr.RuntimeDataStore.empty)
     }
-  )
 
   def derivePartialTransformerWithConfig[
       From: WeakTypeTag,
@@ -150,7 +145,7 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
   ](
       tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
-  ): Expr[PartialTransformer[From, To]] = retypecheck {
+  ): Expr[PartialTransformer[From, To]] = {
     // Called by PartialTransformerDefinition => prefix is PartialTransformerDefinition
     val rds = flattenedDefinitionRDS(q"${c.prefix.tree}.runtimeData")
     val body = derivePartialTransformer[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](rds)
@@ -281,12 +276,4 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
         val body = derive(c.Expr[From](q"$baseName.source"), failFast, rds)
         Some(c.Expr[partial.Result[To]](q"{ val $baseName = $bt; ${Expr.suppressUnused(tc)}; $body }"))
     }
-
-  private def retypecheck[A: Type](expr: c.Expr[A]): c.Expr[A] = try {
-    val res = c.typecheck(tree = c.untypecheck(expr.tree))
-    // expr->untypecheck->typecheck can loose precision, e.g. upcast literal-based singleton type to its parent
-    c.Expr[A](if (res.tpe <:< Type[A].tpe) res else q"$res.asInstanceOf[${Type[A]}]")
-  } catch {
-    case scala.reflect.macros.TypecheckException(_, msg) => c.abort(c.enclosingPosition, msg)
-  }
 }

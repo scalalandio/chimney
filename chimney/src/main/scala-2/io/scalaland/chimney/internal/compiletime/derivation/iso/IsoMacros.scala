@@ -15,7 +15,7 @@ final class IsoMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) with De
   def deriveIsoWithDefaults[
       First: WeakTypeTag,
       Second: WeakTypeTag
-  ]: c.universe.Expr[Iso[First, Second]] = retypecheck(
+  ]: c.universe.Expr[Iso[First, Second]] =
     resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
       import implicitScopeFlagsType.Underlying
       c.Expr(
@@ -39,7 +39,6 @@ final class IsoMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) with De
         """
       )
     }
-  )
 
   def deriveIsoWithConfig[
       First: WeakTypeTag,
@@ -50,7 +49,7 @@ final class IsoMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) with De
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
   ](
       tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
-  ): Expr[Iso[First, Second]] = retypecheck {
+  ): Expr[Iso[First, Second]] = {
     val iso = c.Expr[Iso[First, Second]](
       q"""
         io.scalaland.chimney.Iso[${Type[First]}, ${Type[Second]}](
@@ -107,11 +106,5 @@ final class IsoMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) with De
 
     val body = useImplicitScopeFlags(implicitScopeFlagsType)
     c.Expr[A](q"{ ${Expr.suppressUnused(implicitScopeConfig)}; $body }")
-  }
-
-  private def retypecheck[A: Type](expr: c.Expr[A]): c.Expr[A] = try
-    c.Expr[A](c.typecheck(tree = c.untypecheck(expr.tree)))
-  catch {
-    case scala.reflect.macros.TypecheckException(_, msg) => c.abort(c.enclosingPosition, msg)
   }
 }
