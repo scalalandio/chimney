@@ -15,7 +15,7 @@ final class CodecMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) with 
   def deriveCodecWithDefaults[
       Domain: WeakTypeTag,
       Dto: WeakTypeTag
-  ]: c.universe.Expr[Codec[Domain, Dto]] = retypecheck(
+  ]: c.universe.Expr[Codec[Domain, Dto]] =
     resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
       import implicitScopeFlagsType.Underlying
       c.Expr(
@@ -39,7 +39,6 @@ final class CodecMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) with 
         """
       )
     }
-  )
 
   def deriveCodecWithConfig[
       Domain: WeakTypeTag,
@@ -50,7 +49,7 @@ final class CodecMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) with 
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
   ](
       tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
-  ): Expr[Codec[Domain, Dto]] = retypecheck {
+  ): Expr[Codec[Domain, Dto]] = {
     val codec = c.Expr[Codec[Domain, Dto]](
       q"""
         io.scalaland.chimney.Codec[${Type[Domain]}, ${Type[Dto]}](
@@ -107,11 +106,5 @@ final class CodecMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) with 
 
     val body = useImplicitScopeFlags(implicitScopeFlagsType)
     c.Expr[A](q"{ ${Expr.suppressUnused(implicitScopeConfig)}; $body }")
-  }
-
-  private def retypecheck[A: Type](expr: c.Expr[A]): c.Expr[A] = try
-    c.Expr[A](c.typecheck(tree = c.untypecheck(expr.tree)))
-  catch {
-    case scala.reflect.macros.TypecheckException(_, msg) => c.abort(c.enclosingPosition, msg)
   }
 }
