@@ -96,21 +96,6 @@ private[compiletime] trait MacroCommonsCompat { this: hearth.MacroCommons =>
     expr.annotated[java.lang.SuppressWarnings](Expr(warnings.toArray).asUntyped)
   }
 
-  /** On Scala 2 `Type.of[F[A, ?]]` in a method with type parameters either loses the wildcard (when `F` is an alias,
-    * e.g. `scala.Either`) or produces a type tag that can only be read when scala-reflect is on the classpath of the
-    * code calling Chimney's macros - which users don't have. `Type.of[F[Any, ?]]` in a member without type parameters
-    * has neither problem, so `ChimneyType.*.inferred` captures such an example once and then replaces the leading type
-    * arguments with the actual ones.
-    *
-    * On Scala 2 the result of a plain re-application would leave the example's existentially-quantified symbols
-    * unbound, so [[PlatformBridge]] (Scala 2) overrides it with a version that re-quantifies them.
-    */
-  protected def reapplyLeadingTypeArgsCompat(wildcardExample: UntypedType, leading: List[UntypedType]): UntypedType = {
-    val dealiased = UntypedType.dealias(wildcardExample)
-    val existingArgs = UntypedType.typeArguments(dealiased)
-    UntypedType.applyTypeArgs(dealiased, leading ++ existingArgs.drop(leading.size))
-  }
-
   // NOTE: there are deliberately NO ambient implicit `Type`s (Int/String/Option/...) - inside `Expr.quote` the
   // cross-quotes plugin summons `Type`s automatically; plain (non-quoted) shared code creates local `implicit val`s
   // with inline `Type.of[...]` (or a helper def with its own `[X: Type]` parameters when existential-imported types
