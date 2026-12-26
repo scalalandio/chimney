@@ -2689,6 +2689,50 @@ This generates `.speedscope.json` files in the specified directory - one per mac
 [speedscope.app](https://www.speedscope.app/) to visualize where compilation time is spent. This is most useful when a
 specific transformation takes noticeably long to derive.
 
+### Faster recompilation on Scala 2.13 (macro class loader cache)
+
+By default, Scala 2.13 loads the classes of macro libraries (Chimney and [Hearth](https://scala-hearth.readthedocs.io/),
+which it is built on) with a new class loader in every compilation run. A long-running sbt server or Bloop keeps the
+compiler itself hot, but the macros start interpreted every time and the JVM has to compile them to machine code again.
+On a module that expands many Chimney macros this warm-up is a noticeable part of every compilation: recompiling
+Chimney's own test module in a warm sbt server took 14-18 s with the cache below and 20-21 s without it.
+
+The compiler can keep the macro class loader between compilations. It takes two settings:
+
+!!! example
+
+    ```scala
+    // build.sbt
+    scalacOptions ++= {
+      if (scalaVersion.value.startsWith("2.13")) Seq("-Ycache-macro-class-loader:always")
+      else Seq.empty
+    }
+    ```
+
+    ```
+    # .jvmopts (or any other way of passing JVM options to sbt/Bloop)
+    -Dscalac.filebasedcache.defer.close.ms=3600000
+    ```
+
+- `-Ycache-macro-class-loader:always` reuses the class loader as long as the classpath consists of the same paths.
+  `last-modified` would also check whether the jars changed, but it disables the cache when any classpath entry is a
+  directory, and sbt always puts the module's own output directory on the classpath, so under sbt it never caches.
+- The compiler closes a cached class loader 1 second after the last compilation that used it, so without the system
+  property the cache survives only between compilations that follow each other immediately (e.g. modules compiled in
+  one command). The property keeps it for the given number of milliseconds. It is read by the JVM that runs the
+  compiler, so restart the sbt server (or Bloop) after adding it.
+
+When it helps and when not:
+
+- It helps when the same JVM compiles again: repeated `compile`/`test` in the sbt shell or server, `~compile`, Bloop,
+  Metals. Incremental compilations benefit the most, since the warm-up is a large part of their time.
+- It does not help a single build in a fresh JVM (e.g. a CI job): there is nothing to reuse yet.
+- `always` does not notice that classes on the macro classpath changed. That is fine for macros coming from libraries
+  (a changed dependency version is a different path), but if a module that you edit defines macros, Chimney macro
+  extensions, or values that macros evaluate at compile time, the compiler keeps using their old versions until the sbt
+  server restarts. Don't use it in such builds.
+- Scala 3 has no equivalent option.
+
 ### Derivation timeout
 
 Every Chimney macro enforces a timeout, so a runaway derivation fails compilation with a clear error instead of

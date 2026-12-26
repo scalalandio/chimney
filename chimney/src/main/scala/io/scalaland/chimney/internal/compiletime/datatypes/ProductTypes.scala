@@ -141,10 +141,32 @@ private[compiletime] trait ProductTypes { this: ChimneyDefinitions & hearth.Macr
         result => result.value.asInstanceOf[Expr[R]]
       )
 
-    private def hasTypeParameters(method: Method): Boolean = method.expectations.exists {
-      case MethodExpectation.NeedsTypes(_) => true
-      case _                               => false
-    }
+    // `Type[A].unsortedMethods` resolves the parameter and return types of every member of `A` and of its companion,
+    // while products need only a few nullary getters and unary setters: filtering the untyped members first and typing
+    // only the survivors avoids most of that work.
+    private type UntypedInstanceMethods[A] = List[UntypedMethod]
+    private val untypedInstanceMethodsCache = new Type.Cache[UntypedInstanceMethods]
+    private def untypedInstanceMethodsOf[A: Type]: List[UntypedMethod] =
+      untypedInstanceMethodsCache.getOrPut(Type[A])(
+        UntypedType
+          .fromTyped[A]
+          .unsortedMethods
+          .filter(method => method.invocation == Invocation.OnInstance && !ProductTypes.isGarbageName(method.name.trim))
+      )
+
+    /** Public, non-generic instance methods of `A` with `arity` value parameters in total and a matching (trimmed)
+      * name, typed against `A`, in unspecified order.
+      */
+    private[datatypes] def instanceMethodsMatching[A: Type](arity: Int)(isWantedName: String => Boolean): List[Method] =
+      untypedInstanceMethodsOf[A].iterator
+        .filter(method => isWantedName(method.name.trim))
+        .filter(method => method.parameters.iterator.map(_.size).sum == arity)
+        .filterNot(_.hasTypeParameters)
+        .filter(_.isAvailable(Everywhere))
+        .map(_.asTyped[A])
+        .toList
+
+    private def isScalaSetterName(name: String): Boolean = name.endsWith("_=") || name.endsWith("_$eq")
 
     /** Dealiases the type before symbol-based Hearth lookups - product parsing is deliberately alias-TRANSPARENT.
       *
@@ -189,20 +211,9 @@ private[compiletime] trait ProductTypes { this: ChimneyDefinitions & hearth.Macr
       }))
 
     private def methodGetters[A: Type]: Product.Getters[A] = {
-      // Filter-first pattern: `unsortedMethods` skips Hearth's expensive position-resolving sort, and `Method.sort`
-      // then restores the exact same stable order on the small filtered subset (its sort key is per-method, so
-      // filter-then-sort == sort-then-filter), paying position resolution only for the methods that survived.
-      val candidates = Method.sort(
-        (Type[A].unsortedMethods: List[Method]).iterator
-          // Instance methods only - Hearth's `unsortedMethods` also lists companion-object members.
-          .collect { case oi: Method.OnInstance => (oi: Method) }
-          .filter(_.isAvailable(Everywhere))
-          .filter(_.isNullary)
-          .filterNot(hasTypeParameters) // remove methods with type parameters
-          .filterNot(method => ProductTypes.isGarbageName(method.name.trim))
-          .filterNot(method => method.name.endsWith("_=") || method.name.endsWith("_$eq")) // Scala var setters
-          .toList
-      )
+      // `Method.sort` restores the stable declaration order on the filtered subset: its sort key is per-method, so
+      // filter-then-sort == sort-then-filter, and positions are resolved only for the methods that survived.
+      val candidates = Method.sort(instanceMethodsMatching[A](arity = 0)(name => !isScalaSetterName(name)))
 
       // Getter ordering: constructor arg vals (in ctor order) ++ body vals ++ accessors and getters.
       val ctorParamOrder: Map[String, Int] = Type[A].primaryConstructor.fold(Map.empty[String, Int]) { ctor =>
@@ -257,21 +268,13 @@ private[compiletime] trait ProductTypes { this: ChimneyDefinitions & hearth.Macr
 
     private def setterCandidatesOf[A: Type]: List[(String, Method)] = {
       val seen = scala.collection.mutable.Set.empty[String]
-      // Filter-first pattern (see `methodGetters`): setter order is user-observable (it is the order the generated
-      // code calls the setters in, and the order they are reported in), so the filtered subset is re-sorted into
-      // `methods`' stable declaration order.
+      // Setter order is user-observable (it is the order the generated code calls the setters in, and the order they
+      // are reported in), so the filtered subset is re-sorted into the stable declaration order (see `methodGetters`).
+      // Most targets (case classes) have no setter-shaped member at all, and then nothing gets typed.
       val candidates = Method.sort(
-        (Type[A].unsortedMethods: List[Method]).iterator
-          .collect { case oi: Method.OnInstance => (oi: Method) }
-          .filter(_.isAvailable(Everywhere))
-          .filter(_.isUnary)
-          .filterNot(hasTypeParameters)
-          .filterNot(method => ProductTypes.isGarbageName(method.name.trim))
-          .filter { method =>
-            val n = method.name.trim
-            ProductTypes.BeanAware.isSetterName(n) || n.endsWith("_=") || n.endsWith("_$eq")
-          }
-          .toList
+        instanceMethodsMatching[A](arity = 1)(name =>
+          ProductTypes.BeanAware.isSetterName(name) || isScalaSetterName(name)
+        )
       )
       candidates.iterator
         .map { method =>
@@ -428,7 +431,7 @@ private[compiletime] trait ProductTypes { this: ChimneyDefinitions & hearth.Macr
 
     private def discardToUnitExpr[R: Type](expr: Expr[R]): Expr[Unit] =
       Expr.quote {
-        Expr.splice(expr)
+        val _ = Expr.splice(expr)
         ()
       }
 
@@ -476,10 +479,8 @@ private[compiletime] trait ProductTypes { this: ChimneyDefinitions & hearth.Macr
 
     private def applyFunctionExpr(fn: ExistentialExpr, arguments: List[ExistentialExpr]): ExistentialExpr = {
       import fn.{Underlying as Fn, value as fnExpr}
-      val applyMethod = (Type[Fn].unsortedMethods: List[Method]) // order-independent: unique `apply` by name + arity
-        .collectFirst {
-          case oi: Method.OnInstance if oi.name == "apply" && oi.isNAry(arguments.size) => (oi: Method)
-        }
+      val applyMethod = instanceMethodsMatching[Fn](arguments.size)(_ == "apply") // unique by name + arity
+        .headOption
         .getOrElse {
           // $COVERAGE-OFF$should never happen unless we messed up
           assertionFailed(s"Expected ${Type.prettyPrint[Fn]} to have an apply method of arity ${arguments.size}")
