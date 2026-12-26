@@ -71,4 +71,34 @@ class WideProductSpec extends ChimneySpec {
     result.asErrorPathMessageStrings ==> List("f30" -> "empty value")
     parsed ==> 30
   }
+
+  test("stop at a failed field that is the last one of a group of evaluated fields in the fail-fast mode") {
+    val (result, parsed) =
+      parsedFieldsIn(Wide100Strings(failingAt(Set(32, 70)) _).transformIntoPartial[Wide100Ints](failFast = true))
+    result.asErrorPathMessageStrings ==> List("f32" -> "empty value")
+    parsed ==> 32
+  }
+
+  test("stop at a failed field that is the first one of a group of evaluated fields in the fail-fast mode") {
+    val (result, parsed) =
+      parsedFieldsIn(Wide100Strings(failingAt(Set(33, 70)) _).transformIntoPartial[Wide100Ints](failFast = true))
+    result.asErrorPathMessageStrings ==> List("f33" -> "empty value")
+    parsed ==> 33
+  }
+
+  test("return the error of the last of 100 fields in the fail-fast mode when only the last field fails") {
+    val (result, parsed) =
+      parsedFieldsIn(Wide100Strings(failingAt(Set(100)) _).transformIntoPartial[Wide100Ints](failFast = true))
+    result.asErrorPathMessageStrings ==> List("f100" -> "empty value")
+    parsed ==> 100
+  }
+
+  test("accumulate errors of failed fields around the boundaries of groups of evaluated fields in field order") {
+    val (result, parsed) = parsedFieldsIn(
+      Wide100Strings(failingAt(Set(1, 32, 33, 64, 65, 96, 97, 100)) _)
+        .transformIntoPartial[Wide100Ints](failFast = false)
+    )
+    result.asErrorPathMessageStrings ==> List(1, 32, 33, 64, 65, 96, 97, 100).map(i => s"f$i" -> "empty value")
+    parsed ==> 100
+  }
 }
