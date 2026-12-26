@@ -20,8 +20,7 @@ private[compiletime] trait ImplicitSummoning { this: Derivation & hearth.MacroCo
 
   private def ignoredCompanionImplicits[Companion: Type](names: String*): List[UntypedMethod] = {
     val wanted = names.toSet
-    // order-independent: name-filtered ignore-set for implicit summoning
-    Type[Companion].unsortedMethods.collect { case method if wanted(method.name) => method.asUntyped }
+    UntypedType.fromTyped[Companion].implicitMethods.filter(method => wanted(method.name))
   }
 
   private lazy val ignoredTransformerImplicits: List[UntypedMethod] = {
