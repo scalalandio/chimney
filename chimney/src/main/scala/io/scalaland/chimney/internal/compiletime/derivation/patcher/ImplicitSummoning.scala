@@ -15,10 +15,7 @@ private[compiletime] trait ImplicitSummoning { this: Derivation & hearth.MacroCo
     val wanted = Set(
       "derive" // handled by recursion in macro
     )
-    // order-independent: name-filtered ignore-set for implicit summoning
-    Type[io.scalaland.chimney.Patcher.type].unsortedMethods.collect {
-      case method if wanted(method.name) => method.asUntyped
-    }
+    UntypedType.fromTyped[io.scalaland.chimney.Patcher.type].implicitMethods.filter(method => wanted(method.name))
   }
 
   protected def summonPatcherUnchecked[A: Type, Patch: Type]: Option[Expr[io.scalaland.chimney.Patcher[A, Patch]]] =
