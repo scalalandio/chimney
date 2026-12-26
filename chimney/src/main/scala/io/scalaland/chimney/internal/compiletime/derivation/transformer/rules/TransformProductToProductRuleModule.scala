@@ -35,8 +35,22 @@ private[compiletime] trait TransformProductToProductRuleModule { this: Derivatio
     // method for a wide product stays interpreted. The evaluation of one partial field takes about 70 bytes when the
     // field's transformation is a call to an implicit: 32 fields per method stay under 2.5 kB, leaving room for fields
     // whose transformation is inlined and much larger, and products of up to 32 partial fields keep the single flat
-    // method, without the results array.
-    private val PartialFieldsPerMethod = 32
+    // method, without the results array. On GraalVM the flat code is faster up to about 64 fields, so the threshold is
+    // configurable with `-Xmacro-settings:chimney.partialFieldsPerMethod=N` (0 keeps every product in one flat method).
+    private val DefaultPartialFieldsPerMethod = 32
+    private def partialFieldsPerMethod: Option[Int] =
+      XMacroSettings.foldLeft(Option(DefaultPartialFieldsPerMethod)) {
+        case (_, chimneyFlag"partialFieldsPerMethod=$value") =>
+          value.trim.toIntOption match {
+            case Some(0)          => None
+            case Some(n) if n > 0 => Some(n)
+            case _                =>
+              reportError(
+                s"Invalid -Xmacro-settings:chimney.partialFieldsPerMethod=$value: expected a positive number of fields, or 0 to never split partial fields into separate methods"
+              )
+          }
+        case (cfg, _) => cfg
+      }
     // def, NOT a lazy val: a trait-level materialized Expr would be created under whichever splice touches it first
     // and leak into later splices (cross-quotes usage contract violation, ScopeException under -Xcheck-macros).
     private def nullExpr: Expr[Null] = Expr.NullExprCodec.toExpr(null)
@@ -917,7 +931,7 @@ private[compiletime] trait TransformProductToProductRuleModule { this: Derivatio
                   }
               }
 
-              // Wider products evaluate their partial fields in local defs of `PartialFieldsPerMethod` fields each, so
+              // Wider products evaluate their partial fields in local defs of `partialFieldsPerMethod` fields each, so
               // no method crosses the JIT compilers' size limits:
               // '{
               //   val results = new Array[partial.Result[Any]](N)
@@ -935,7 +949,7 @@ private[compiletime] trait TransformProductToProductRuleModule { this: Derivatio
               //     else errorsK
               //   }
               // }
-              def evaluateInChunks(): Expr[partial.Result[ToOrPartialTo]] = {
+              def evaluateInChunks(fieldsPerMethod: Int): Expr[partial.Result[ToOrPartialTo]] = {
                 implicit val ResultsArray: Type[Array[partial.Result[Any]]] = ResultsArrayType
                 implicit val PartialResultAny: Type[partial.Result[Any]] = PartialResultAnyType
                 val indexedPartials = partialConstructorArguments.zipWithIndex
@@ -1041,16 +1055,18 @@ private[compiletime] trait TransformProductToProductRuleModule { this: Derivatio
                     }
 
                     chunksInOrder(
-                      indexedPartials.grouped(PartialFieldsPerMethod).toList,
+                      indexedPartials.grouped(fieldsPerMethod).toList,
                       nullExpr.asInstanceOfExpr[partial.Result.Errors](using NullType, implicitly)
                     )
                 }
               }
 
               TransformationExpr.fromPartial(
-                if (partialConstructorArguments.sizeIs <= PartialFieldsPerMethod)
-                  evaluateInOrder(partialConstructorArguments, Nil)
-                else evaluateInChunks()
+                partialFieldsPerMethod match {
+                  case Some(fieldsPerMethod) if partialConstructorArguments.sizeIs > fieldsPerMethod =>
+                    evaluateInChunks(fieldsPerMethod)
+                  case _ => evaluateInOrder(partialConstructorArguments, Nil)
+                }
               )
           }
       }

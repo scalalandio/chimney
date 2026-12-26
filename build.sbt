@@ -532,8 +532,9 @@ lazy val chimneyJavaCollections = projectMatrix
   )
   .dependsOn(chimney % s"$Test->$Test;$Compile->$Compile")
 
-// Test-only module: -Xmacro-settings apply to the whole compilation, so the generated code's annotations configured with
-// them (chimney.nowarn, chimney.SuppressWarnings) can only be tested in a separate module. It is not used for the main
+// Test-only module: -Xmacro-settings apply to the whole compilation, so the generated code's annotations and shape
+// configured with them (chimney.nowarn, chimney.SuppressWarnings, chimney.partialFieldsPerMethod) can only be tested in a
+// separate module. It is not used for the main
 // test suite, since @nowarn could hide the warnings that it should catch in the generated code.
 lazy val chimneyMacroSettingsTest = projectMatrix
   .in(file("chimney-macro-settings-test"))
@@ -543,7 +544,7 @@ lazy val chimneyMacroSettingsTest = projectMatrix
   .settings(
     moduleName := "chimney-macro-settings-test",
     name := "chimney-macro-settings-test",
-    description := "Tests of the generated code annotations configured with -Xmacro-settings"
+    description := "Tests of the generated code configured with -Xmacro-settings"
   )
   .settings(settings *)
   .settings(publishSettings *)
@@ -552,7 +553,8 @@ lazy val chimneyMacroSettingsTest = projectMatrix
     mimaFailOnNoPrevious := false, // this module is not published
     Test / scalacOptions ++= Seq(
       "-Xmacro-settings:chimney.nowarn=true",
-      "-Xmacro-settings:chimney.SuppressWarnings=org.wartremover.warts.All;all"
+      "-Xmacro-settings:chimney.SuppressWarnings=org.wartremover.warts.All;all",
+      "-Xmacro-settings:chimney.partialFieldsPerMethod=7"
     )
   )
   .dependsOn(chimney % s"$Test->$Test;$Compile->$Compile")
