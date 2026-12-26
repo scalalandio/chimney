@@ -31,10 +31,11 @@ private[compiletime] trait TransformProductToProductRuleModule { this: Derivatio
     private lazy val ResultsArrayType: Type[Array[partial.Result[Any]]] = Type.of[Array[partial.Result[Any]]]
     private lazy val PartialResultAnyType: Type[partial.Result[Any]] = Type.of[partial.Result[Any]]
 
-    // HotSpot does not JIT-compile a method over 8000 bytes of bytecode (`-XX:-DontCompileHugeMethods`), and the
-    // evaluation of one partial field takes about 70 bytes when the field's transformation is a call to an implicit.
-    // 32 fields per method stay under 2.5 kB, leaving room for fields whose transformation is inlined and much larger,
-    // and products of up to 32 partial fields keep the single flat method, without the results array.
+    // HotSpot's C1 gives up on a method of about 4 kB of bytecode and nothing compiles one over 8000 bytes, so a flat
+    // method for a wide product stays interpreted. The evaluation of one partial field takes about 70 bytes when the
+    // field's transformation is a call to an implicit: 32 fields per method stay under 2.5 kB, leaving room for fields
+    // whose transformation is inlined and much larger, and products of up to 32 partial fields keep the single flat
+    // method, without the results array.
     private val PartialFieldsPerMethod = 32
     // def, NOT a lazy val: a trait-level materialized Expr would be created under whichever splice touches it first
     // and leak into later splices (cross-quotes usage contract violation, ScopeException under -Xcheck-macros).
@@ -917,7 +918,7 @@ private[compiletime] trait TransformProductToProductRuleModule { this: Derivatio
               }
 
               // Wider products evaluate their partial fields in local defs of `PartialFieldsPerMethod` fields each, so
-              // no method crosses the JIT's size limit:
+              // no method crosses the JIT compilers' size limits:
               // '{
               //   val results = new Array[partial.Result[Any]](N)
               //   def chunk1: partial.Result.Errors = {
