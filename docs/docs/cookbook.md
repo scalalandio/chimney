@@ -157,6 +157,23 @@ like [WartRemover](https://www.wartremover.org/) or [Scapegoat](https://github.c
 
 By default, code is annotated with`@SuppressWarnings("org.wartremover.warts.All", "all")` and without `@nowarn`. 
 
+### Splitting wide partial products into smaller methods
+
+When a partial transformation builds a product and more than 32 of its fields need a conversion that can fail
+(e.g. an implicit `PartialTransformer`), Chimney evaluates these fields in local methods of 32 fields each, instead of
+one large method.
+HotSpot's JIT compilers give up on large methods (C1 from about 4 KB of bytecode, none compiles one over 8000 bytes),
+so one method evaluating ~70 or more such fields would stay interpreted and run several times slower.
+
+| Option for `-Xmacro-settings:...`  | Description                                                                          |
+|------------------------------------|--------------------------------------------------------------------------------------|
+| `chimney.partialFieldsPerMethod=N` | evaluates partial fields in methods of `N` fields each, when there are more than `N` |
+| `chimney.partialFieldsPerMethod=0` | evaluates all partial fields in one method, whatever their number                    |
+
+The default, 32, suits HotSpot (e.g. Temurin, Zulu, Corretto). GraalVM's JIT compiles the single method well up to
+about 64 fields, so on GraalVM a larger value (e.g. 48 or 64) can be faster. It changes only how the generated code is
+laid out, never the result: fail-fast mode still stops at the first failed field and errors are still in field order.
+
 ## Constraining the flags to a specific field/subtype
 
 Flags set up immediately on a `Transformer` or a `TransformerConfiguration` will affect every field (if it configures
