@@ -4,6 +4,7 @@ import hearth.{CrossMacroBundle, MacroCommons}
 import hearth.std.StdExtensions
 import io.scalaland.chimney.dsl.*
 import io.scalaland.chimney.internal.compiletime.ChimneyDefinitions
+import io.scalaland.chimney.internal.runtime
 import io.scalaland.chimney.internal.runtime.{PatcherFlags, PatcherOverrides, Path}
 
 import scala.annotation.unused
@@ -21,15 +22,15 @@ private[chimney] trait PatcherDefinitionMacros { this: MacroCommons & StdExtensi
       pd: Expr[PatcherDefinition[A, Patch, Overrides, Flags]],
       selectorObj: Expr[Any]
   ): Expr[PatcherPatchedValueFlagsDsl.OfPatcherDefinition[A, Patch, Overrides, Flags, ? <: Path]] =
-    patcherDefinitionWithPatchedValueFlag[A, Patch, Overrides, Flags](widen(pd), selectorObj).value
+    patcherDefinitionWithPatchedValueFlag[A, Patch, Overrides, Flags](pd, selectorObj).value
       .asInstanceOf[Expr[PatcherPatchedValueFlagsDsl.OfPatcherDefinition[A, Patch, Overrides, Flags, ? <: Path]]]
 
   def withFieldIgnored[A: Type, Patch: Type, Overrides <: PatcherOverrides: Type, Flags <: PatcherFlags: Type, T: Type](
-      pd: Expr[PatcherDefinition[A, Patch, Overrides, Flags]],
+      pd: Expr[runtime.WithRuntimeDataStore],
       selectorPatch: Expr[Any]
   ): Expr[PatcherDefinition[A, Patch, ? <: PatcherOverrides, Flags]] =
     PatcherDefinitionDsl
-      .withFieldIgnored[A, Patch, Overrides, Flags](widen(pd), selectorPatch)
+      .withFieldIgnored[A, Patch, Overrides, Flags](pd, selectorPatch)
       .value
       .asInstanceOf[Expr[PatcherDefinition[A, Patch, ? <: PatcherOverrides, Flags]]]
 
@@ -41,12 +42,12 @@ private[chimney] trait PatcherDefinitionMacros { this: MacroCommons & StdExtensi
       S: Type,
       T: Type,
       U: Type
-  ](pd: Expr[PatcherDefinition[A, Patch, Overrides, Flags]], selectorPatch: Expr[Any])(
+  ](pd: Expr[runtime.WithRuntimeDataStore], selectorPatch: Expr[Any])(
       selectorObj: Expr[Any],
-      f: Expr[S => U]
+      f: Expr[Any]
   )(@unused ev: Expr[U <:< T]): Expr[PatcherDefinition[A, Patch, ? <: PatcherOverrides, Flags]] =
     PatcherDefinitionDsl
-      .withFieldComputedFrom[A, Patch, Overrides, Flags](widen(pd), selectorPatch, selectorObj, widen(f))
+      .withFieldComputedFrom[A, Patch, Overrides, Flags](pd, selectorPatch, selectorObj, f)
       .value
       .asInstanceOf[Expr[PatcherDefinition[A, Patch, ? <: PatcherOverrides, Flags]]]
 
@@ -57,11 +58,11 @@ private[chimney] trait PatcherDefinitionMacros { this: MacroCommons & StdExtensi
       Flags <: PatcherFlags: Type,
       T: Type,
       U: Type
-  ](pd: Expr[PatcherDefinition[A, Patch, Overrides, Flags]], selectorObj: Expr[Any], f: Expr[Patch => U])(
+  ](pd: Expr[runtime.WithRuntimeDataStore], selectorObj: Expr[Any], f: Expr[Any])(
       @unused ev: Expr[U <:< T]
   ): Expr[PatcherDefinition[A, Patch, ? <: PatcherOverrides, Flags]] =
     PatcherDefinitionDsl
-      .withFieldComputed[A, Patch, Overrides, Flags](widen(pd), selectorObj, widen(f))
+      .withFieldComputed[A, Patch, Overrides, Flags](pd, selectorObj, f)
       .value
       .asInstanceOf[Expr[PatcherDefinition[A, Patch, ? <: PatcherOverrides, Flags]]]
 
@@ -72,17 +73,11 @@ private[chimney] trait PatcherDefinitionMacros { this: MacroCommons & StdExtensi
       Flags <: PatcherFlags: Type,
       T: Type,
       U: Type
-  ](pd: Expr[PatcherDefinition[A, Patch, Overrides, Flags]], selectorObj: Expr[Any], value: Expr[U])(
+  ](pd: Expr[runtime.WithRuntimeDataStore], selectorObj: Expr[Any], value: Expr[Any])(
       @unused ev: Expr[U <:< T]
   ): Expr[PatcherDefinition[A, Patch, ? <: PatcherOverrides, Flags]] =
     PatcherDefinitionDsl
-      .withFieldConst[A, Patch, Overrides, Flags](widen(pd), selectorObj, widen(value))
+      .withFieldConst[A, Patch, Overrides, Flags](pd, selectorObj, value)
       .value
       .asInstanceOf[Expr[PatcherDefinition[A, Patch, ? <: PatcherOverrides, Flags]]]
-
-  // Hearth's shared `Expr` is invariant, while the DSL values and arguments are subtypes of the shared bodies'
-  // parameter types. `expr.upcast[B]` is not enough: on Scala 2 it ascribes the tree (`(expr: B)`), which changes the
-  // generated code and hides the argument's own type from the bodies that read it (e.g. the constructor's type in
-  // `withConstructorEither`).
-  private def widen[A, B](expr: Expr[A]): Expr[B] = expr.asInstanceOf[Expr[B]]
 }

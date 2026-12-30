@@ -5,6 +5,7 @@ import hearth.std.StdExtensions
 import io.scalaland.chimney.dsl.*
 import io.scalaland.chimney.partial
 import io.scalaland.chimney.internal.compiletime.ChimneyDefinitions
+import io.scalaland.chimney.internal.runtime
 import io.scalaland.chimney.internal.runtime.{IsFunction, Path, TransformerFlags, TransformerOverrides}
 
 import scala.annotation.unused
@@ -23,7 +24,7 @@ private[chimney] trait PartialTransformerIntoMacros {
       ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]],
       selectorTo: Expr[Any]
   ): Expr[TransformerTargetFlagsDsl.OfPartialTransformerInto[From, To, Overrides, Flags, ? <: Path]] =
-    partialTransformerIntoWithTargetFlag[From, To, Overrides, Flags](widen(ti), selectorTo).value
+    partialTransformerIntoWithTargetFlag[From, To, Overrides, Flags](ti, selectorTo).value
       .asInstanceOf[Expr[TransformerTargetFlagsDsl.OfPartialTransformerInto[From, To, Overrides, Flags, ? <: Path]]]
 
   def withSourceFlag[
@@ -36,7 +37,7 @@ private[chimney] trait PartialTransformerIntoMacros {
       ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]],
       selectorFrom: Expr[Any]
   ): Expr[TransformerSourceFlagsDsl.OfPartialTransformerInto[From, To, Overrides, Flags, ? <: Path]] =
-    partialTransformerIntoWithSourceFlag[From, To, Overrides, Flags](widen(ti), selectorFrom).value
+    partialTransformerIntoWithSourceFlag[From, To, Overrides, Flags](ti, selectorFrom).value
       .asInstanceOf[Expr[TransformerSourceFlagsDsl.OfPartialTransformerInto[From, To, Overrides, Flags, ? <: Path]]]
 
   def withConstructorEitherTo[
@@ -46,11 +47,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       T: Type,
       Ctor: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], selector: Expr[Any])(f: Expr[Ctor])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], selector: Expr[Any])(f: Expr[Any])(
       @unused ev: Expr[IsFunction.Of[Ctor, Either[String, T]]]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withConstructorEitherTo[From, To, Overrides, Flags](widen(ti), selector, widen(f))
+      .withConstructorEitherTo[From, To, Overrides, Flags](ti, selector, f)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -60,11 +61,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Overrides <: TransformerOverrides: Type,
       Flags <: TransformerFlags: Type,
       Ctor: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], f: Expr[Ctor])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], f: Expr[Any])(
       @unused ev: Expr[IsFunction.Of[Ctor, Either[String, To]]]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withConstructorEither[From, To, Overrides, Flags](widen(ti), widen(f))
+      .withConstructorEither[From, To, Overrides, Flags](ti, f)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -75,11 +76,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       T: Type,
       Ctor: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], selector: Expr[Any])(f: Expr[Ctor])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], selector: Expr[Any])(f: Expr[Any])(
       @unused ev: Expr[IsFunction.Of[Ctor, Boolean => partial.Result[T]]]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withConstructorPartialToFailFast[From, To, Overrides, Flags](widen(ti), selector, widen(f))
+      .withConstructorPartialToFailFast[From, To, Overrides, Flags](ti, selector, f)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -89,11 +90,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Overrides <: TransformerOverrides: Type,
       Flags <: TransformerFlags: Type,
       Ctor: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], f: Expr[Ctor])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], f: Expr[Any])(
       @unused ev: Expr[IsFunction.Of[Ctor, Boolean => partial.Result[To]]]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withConstructorPartialFailFast[From, To, Overrides, Flags](widen(ti), widen(f))
+      .withConstructorPartialFailFast[From, To, Overrides, Flags](ti, f)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -104,11 +105,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       T: Type,
       Ctor: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], selector: Expr[Any])(f: Expr[Ctor])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], selector: Expr[Any])(f: Expr[Any])(
       @unused ev: Expr[IsFunction.Of[Ctor, partial.Result[T]]]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withConstructorPartialTo[From, To, Overrides, Flags](widen(ti), selector, widen(f))
+      .withConstructorPartialTo[From, To, Overrides, Flags](ti, selector, f)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -118,11 +119,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Overrides <: TransformerOverrides: Type,
       Flags <: TransformerFlags: Type,
       Ctor: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], f: Expr[Ctor])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], f: Expr[Any])(
       @unused ev: Expr[IsFunction.Of[Ctor, partial.Result[To]]]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withConstructorPartial[From, To, Overrides, Flags](widen(ti), widen(f))
+      .withConstructorPartial[From, To, Overrides, Flags](ti, f)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -133,11 +134,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       T: Type,
       Ctor: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], selector: Expr[Any])(f: Expr[Ctor])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], selector: Expr[Any])(f: Expr[Any])(
       @unused ev: Expr[IsFunction.Of[Ctor, T]]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withConstructorTo[From, To, Overrides, Flags](widen(ti), selector, widen(f))
+      .withConstructorTo[From, To, Overrides, Flags](ti, selector, f)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -147,11 +148,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Overrides <: TransformerOverrides: Type,
       Flags <: TransformerFlags: Type,
       Ctor: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], f: Expr[Ctor])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], f: Expr[Any])(
       @unused ev: Expr[IsFunction.Of[Ctor, To]]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withConstructor[From, To, Overrides, Flags](widen(ti), widen(f))
+      .withConstructor[From, To, Overrides, Flags](ti, f)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -162,15 +163,15 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       T: Type,
       FromFallback: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], selectorFrom: Expr[Any])(
-      fallback: Expr[FromFallback]
+  ](ti: Expr[runtime.WithRuntimeDataStore], selectorFrom: Expr[Any])(
+      fallback: Expr[Any]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
       .withFallbackFrom[From, To, Overrides, Flags](
-        widen(ti),
+        ti,
         typeOf_??[FromFallback],
         selectorFrom,
-        widen(fallback)
+        fallback
       )
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
@@ -182,11 +183,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       FromFallback: Type
   ](
-      ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]],
-      fallback: Expr[FromFallback]
+      ti: Expr[runtime.WithRuntimeDataStore],
+      fallback: Expr[Any]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withFallback[From, To, Overrides, Flags](widen(ti), typeOf_??[FromFallback], widen(fallback))
+      .withFallback[From, To, Overrides, Flags](ti, typeOf_??[FromFallback], fallback)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -197,11 +198,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       T: Type
   ](
-      ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]],
+      ti: Expr[runtime.WithRuntimeDataStore],
       selectorTo: Expr[Any]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withSealedSubtypeUnmatched[From, To, Overrides, Flags](widen(ti), selectorTo)
+      .withSealedSubtypeUnmatched[From, To, Overrides, Flags](ti, selectorTo)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -213,10 +214,10 @@ private[chimney] trait PartialTransformerIntoMacros {
       FromSubtype: Type,
       ToSubtype: Type
   ](
-      ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]]
+      ti: Expr[runtime.WithRuntimeDataStore]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withSealedSubtypeRenamed[From, To, Overrides, Flags](widen(ti), typeOf_??[FromSubtype], typeOf_??[ToSubtype])
+      .withSealedSubtypeRenamed[From, To, Overrides, Flags](ti, typeOf_??[FromSubtype], typeOf_??[ToSubtype])
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -227,11 +228,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       Subtype: Type
   ](
-      ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]],
-      f: Expr[(Subtype, Boolean) => partial.Result[To]]
+      ti: Expr[runtime.WithRuntimeDataStore],
+      f: Expr[Any]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withSealedSubtypeHandledPartialFailFast[From, To, Overrides, Flags](widen(ti), widen(f), typeOf_??[Subtype])
+      .withSealedSubtypeHandledPartialFailFast[From, To, Overrides, Flags](ti, f, typeOf_??[Subtype])
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -242,11 +243,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       Subtype: Type
   ](
-      ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]],
-      f: Expr[Subtype => partial.Result[To]]
+      ti: Expr[runtime.WithRuntimeDataStore],
+      f: Expr[Any]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withSealedSubtypeHandledPartial[From, To, Overrides, Flags](widen(ti), widen(f), typeOf_??[Subtype])
+      .withSealedSubtypeHandledPartial[From, To, Overrides, Flags](ti, f, typeOf_??[Subtype])
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -257,11 +258,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       Subtype: Type
   ](
-      ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]],
-      f: Expr[Subtype => To]
+      ti: Expr[runtime.WithRuntimeDataStore],
+      f: Expr[Any]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withSealedSubtypeHandled[From, To, Overrides, Flags](widen(ti), widen(f), typeOf_??[Subtype])
+      .withSealedSubtypeHandled[From, To, Overrides, Flags](ti, f, typeOf_??[Subtype])
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -272,11 +273,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       T: Type
   ](
-      ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]],
+      ti: Expr[runtime.WithRuntimeDataStore],
       selectorFrom: Expr[Any]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withFieldUnused[From, To, Overrides, Flags](widen(ti), selectorFrom)
+      .withFieldUnused[From, To, Overrides, Flags](ti, selectorFrom)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -288,12 +289,12 @@ private[chimney] trait PartialTransformerIntoMacros {
       T: Type,
       U: Type
   ](
-      ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]],
+      ti: Expr[runtime.WithRuntimeDataStore],
       selectorFrom: Expr[Any],
       selectorTo: Expr[Any]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withFieldRenamed[From, To, Overrides, Flags](widen(ti), selectorFrom, selectorTo)
+      .withFieldRenamed[From, To, Overrides, Flags](ti, selectorFrom, selectorTo)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -305,16 +306,16 @@ private[chimney] trait PartialTransformerIntoMacros {
       S: Type,
       T: Type,
       U: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], selectorFrom: Expr[Any])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], selectorFrom: Expr[Any])(
       selectorTo: Expr[Any],
-      f: Expr[(S, Boolean) => partial.Result[U]]
+      f: Expr[Any]
   )(@unused ev: Expr[U <:< T]): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
       .withFieldComputedPartialFromFailFast[From, To, Overrides, Flags](
-        widen(ti),
+        ti,
         selectorFrom,
         selectorTo,
-        widen(f)
+        f
       )
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
@@ -327,16 +328,16 @@ private[chimney] trait PartialTransformerIntoMacros {
       S: Type,
       T: Type,
       U: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], selectorFrom: Expr[Any])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], selectorFrom: Expr[Any])(
       selectorTo: Expr[Any],
-      f: Expr[S => partial.Result[U]]
+      f: Expr[Any]
   )(@unused ev: Expr[U <:< T]): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
       .withFieldComputedPartialFrom[From, To, Overrides, Flags](
-        widen(ti),
+        ti,
         selectorFrom,
         selectorTo,
-        widen(f)
+        f
       )
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
@@ -349,12 +350,12 @@ private[chimney] trait PartialTransformerIntoMacros {
       T: Type,
       U: Type
   ](
-      ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]],
+      ti: Expr[runtime.WithRuntimeDataStore],
       selector: Expr[Any],
-      f: Expr[(From, Boolean) => partial.Result[U]]
+      f: Expr[Any]
   )(@unused ev: Expr[U <:< T]): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withFieldComputedPartialFailFast[From, To, Overrides, Flags](widen(ti), selector, widen(f))
+      .withFieldComputedPartialFailFast[From, To, Overrides, Flags](ti, selector, f)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -366,12 +367,12 @@ private[chimney] trait PartialTransformerIntoMacros {
       T: Type,
       U: Type
   ](
-      ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]],
+      ti: Expr[runtime.WithRuntimeDataStore],
       selector: Expr[Any],
-      f: Expr[From => partial.Result[U]]
+      f: Expr[Any]
   )(@unused ev: Expr[U <:< T]): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withFieldComputedPartial[From, To, Overrides, Flags](widen(ti), selector, widen(f))
+      .withFieldComputedPartial[From, To, Overrides, Flags](ti, selector, f)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -383,12 +384,12 @@ private[chimney] trait PartialTransformerIntoMacros {
       S: Type,
       T: Type,
       U: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], selectorFrom: Expr[Any])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], selectorFrom: Expr[Any])(
       selectorTo: Expr[Any],
-      f: Expr[S => U]
+      f: Expr[Any]
   )(@unused ev: Expr[U <:< T]): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withFieldComputedFrom[From, To, Overrides, Flags](widen(ti), selectorFrom, selectorTo, widen(f))
+      .withFieldComputedFrom[From, To, Overrides, Flags](ti, selectorFrom, selectorTo, f)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -399,11 +400,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       T: Type,
       U: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], selector: Expr[Any], f: Expr[From => U])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], selector: Expr[Any], f: Expr[Any])(
       @unused ev: Expr[U <:< T]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withFieldComputed[From, To, Overrides, Flags](widen(ti), selector, widen(f))
+      .withFieldComputed[From, To, Overrides, Flags](ti, selector, f)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -414,11 +415,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       T: Type,
       U: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], selector: Expr[Any], value: Expr[partial.Result[U]])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], selector: Expr[Any], value: Expr[Any])(
       @unused ev: Expr[U <:< T]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withFieldConstPartial[From, To, Overrides, Flags](widen(ti), selector, widen(value))
+      .withFieldConstPartial[From, To, Overrides, Flags](ti, selector, value)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -429,17 +430,11 @@ private[chimney] trait PartialTransformerIntoMacros {
       Flags <: TransformerFlags: Type,
       T: Type,
       U: Type
-  ](ti: Expr[PartialTransformerInto[From, To, Overrides, Flags]], selector: Expr[Any], value: Expr[U])(
+  ](ti: Expr[runtime.WithRuntimeDataStore], selector: Expr[Any], value: Expr[Any])(
       @unused ev: Expr[U <:< T]
   ): Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerIntoDsl
-      .withFieldConst[From, To, Overrides, Flags](widen(ti), selector, widen(value))
+      .withFieldConst[From, To, Overrides, Flags](ti, selector, value)
       .value
       .asInstanceOf[Expr[PartialTransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
-
-  // Hearth's shared `Expr` is invariant, while the DSL values and arguments are subtypes of the shared bodies'
-  // parameter types. `expr.upcast[B]` is not enough: on Scala 2 it ascribes the tree (`(expr: B)`), which changes the
-  // generated code and hides the argument's own type from the bodies that read it (e.g. the constructor's type in
-  // `withConstructorEither`).
-  private def widen[A, B](expr: Expr[A]): Expr[B] = expr.asInstanceOf[Expr[B]]
 }

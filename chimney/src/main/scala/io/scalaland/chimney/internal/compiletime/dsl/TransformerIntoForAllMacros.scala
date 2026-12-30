@@ -24,10 +24,10 @@ private[chimney] trait TransformerIntoForAllMacros {
   ](
       ti: Expr[TransformerIntoForAll[From, To, Overrides, Flags, FromMatch, ToMatch]],
       selector: Expr[Any],
-      f: Expr[FromMatch => U]
+      f: Expr[Any]
   )(@unused ev: Expr[U <:< T]): Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     TransformerIntoForAllDsl
-      .withFieldComputed[From, To, Overrides, Flags, FromMatch, ToMatch](widen(ti), selector, widen(f))
+      .withFieldComputed[From, To, Overrides, Flags, FromMatch, ToMatch](ti, selector, f)
       .value
       .asInstanceOf[Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -43,10 +43,10 @@ private[chimney] trait TransformerIntoForAllMacros {
   ](
       ti: Expr[TransformerIntoForAll[From, To, Overrides, Flags, FromMatch, ToMatch]],
       selector: Expr[Any],
-      value: Expr[U]
+      value: Expr[Any]
   )(@unused ev: Expr[U <:< T]): Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     TransformerIntoForAllDsl
-      .withFieldConst[From, To, Overrides, Flags, FromMatch, ToMatch](widen(ti), selector, widen(value))
+      .withFieldConst[From, To, Overrides, Flags, FromMatch, ToMatch](ti, selector, value)
       .value
       .asInstanceOf[Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -66,16 +66,10 @@ private[chimney] trait TransformerIntoForAllMacros {
   ): Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     TransformerIntoForAllDsl
       .withFieldRenamed[From, To, Overrides, Flags, FromMatch, ToMatch](
-        widen(ti),
+        ti,
         selectorFrom,
         selectorTo
       )
       .value
       .asInstanceOf[Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
-
-  // Hearth's shared `Expr` is invariant, while the DSL values and arguments are subtypes of the shared bodies'
-  // parameter types. `expr.upcast[B]` is not enough: on Scala 2 it ascribes the tree (`(expr: B)`), which changes the
-  // generated code and hides the argument's own type from the bodies that read it (e.g. the constructor's type in
-  // `withConstructorEither`).
-  private def widen[A, B](expr: Expr[A]): Expr[B] = expr.asInstanceOf[Expr[B]]
 }
