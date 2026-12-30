@@ -25,34 +25,6 @@ final class TransformerMacros(q: Quotes) extends PlatformBridge(q) with Derivati
       flattenedRuntimeDataStore(td)(td => '{ $td.runtimeData })
     )
 
-  def deriveTotalTransformerWithDefaults[
-      From: Type,
-      To: Type
-  ]: Expr[Transformer[From, To]] = resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
-    import implicitScopeFlagsType.Underlying as ImplicitScopeFlags
-    deriveTotalTransformer[
-      From,
-      To,
-      runtime.TransformerOverrides.Empty,
-      runtime.TransformerFlags.Default,
-      ImplicitScopeFlags
-    ](runtimeDataStore = ChimneyExpr.RuntimeDataStore.empty)
-  }
-
-  def derivePartialTransformerWithDefaults[
-      From: Type,
-      To: Type
-  ]: Expr[PartialTransformer[From, To]] = resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
-    import implicitScopeFlagsType.Underlying as ImplicitScopeFlags
-    derivePartialTransformer[
-      From,
-      To,
-      runtime.TransformerOverrides.Empty,
-      runtime.TransformerFlags.Default,
-      ImplicitScopeFlags
-    ](runtimeDataStore = ChimneyExpr.RuntimeDataStore.empty)
-  }
-
   def derivePartialTransformerWithConfig[
       From: Type,
       To: Type,
@@ -74,34 +46,9 @@ final class TransformerMacros(q: Quotes) extends PlatformBridge(q) with Derivati
           s"Could not resolve Overrides and Flags type arguments from: ${td.asTerm.tpe.show}"
         )
       )
-
-  private def resolveImplicitScopeConfigAndMuteUnusedWarnings[A: Type](
-      useImplicitScopeFlags: ??<:[runtime.TransformerFlags] => Expr[A]
-  ): Expr[A] = {
-    val implicitScopeConfig = scala.quoted.Expr
-      .summon[io.scalaland.chimney.dsl.TransformerConfiguration[? <: runtime.TransformerFlags]]
-      .getOrElse {
-        // $COVERAGE-OFF$should never happen unless someone mess around with type-level representation
-        reportError("Can't locate implicit TransformerConfiguration!")
-        // $COVERAGE-ON$
-      }
-    val implicitScopeFlagsType = implicitScopeConfig.asTerm.tpe.widen.typeArgs.head.asType
-      .asInstanceOf[Type[runtime.TransformerFlags]]
-      .as_??<:[runtime.TransformerFlags]
-
-    prependSuppressUnused(List(Expr.suppressUnused(implicitScopeConfig)))(
-      useImplicitScopeFlags(implicitScopeFlagsType)
-    )
-  }
 }
 
 object TransformerMacros {
-
-  final def deriveTotalTransformerWithDefaults[
-      From: Type,
-      To: Type
-  ](using quotes: Quotes): Expr[Transformer[From, To]] =
-    new TransformerMacros(quotes).deriveTotalTransformerWithDefaults[From, To]
 
   final def deriveTotalTransformerWithConfig[
       From: Type,
@@ -157,12 +104,6 @@ object TransformerMacros {
         )
     }
   }
-
-  final def derivePartialTransformerWithDefaults[
-      From: Type,
-      To: Type
-  ](using quotes: Quotes): Expr[PartialTransformer[From, To]] =
-    new TransformerMacros(quotes).derivePartialTransformerWithDefaults[From, To]
 
   final def derivePartialTransformerWithConfig[
       From: Type,

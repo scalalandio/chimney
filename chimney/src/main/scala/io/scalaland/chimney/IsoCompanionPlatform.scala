@@ -1,8 +1,7 @@
 package io.scalaland.chimney
 
-import io.scalaland.chimney.internal.compiletime.derivation.iso.IsoMacros
-
-import scala.language.experimental.macros
+import hearth.{CrossMacro, CrossMacroBundle}
+import io.scalaland.chimney.internal.compiletime.derivation.transformer.TransformerCompanionMacros
 
 private[chimney] trait IsoCompanionPlatform { this: Iso.type =>
 
@@ -19,6 +18,7 @@ private[chimney] trait IsoCompanionPlatform { this: Iso.type =>
     *
     * @since 1.2.0
     */
+  @CrossMacro
   def derive[First, Second]: Iso[First, Second] =
-    macro IsoMacros.deriveIsoWithDefaults[First, Second]
+    CrossMacroBundle[TransformerCompanionMacros](_.deriveIsoWithDefaults[First, Second])
 }

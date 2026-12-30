@@ -1,6 +1,7 @@
 package io.scalaland.chimney
 
-import io.scalaland.chimney.internal.compiletime.derivation.transformer.TransformerMacros
+import hearth.{CrossMacro, CrossMacroBundle}
+import io.scalaland.chimney.internal.compiletime.derivation.transformer.TransformerCompanionMacros
 
 private[chimney] trait PartialTransformerCompanionPlatform { this: PartialTransformer.type =>
 
@@ -17,6 +18,7 @@ private[chimney] trait PartialTransformerCompanionPlatform { this: PartialTransf
     *
     * @since 0.8.0
     */
-  inline given derive[From, To]: PartialTransformer[From, To] =
-    ${ TransformerMacros.derivePartialTransformerWithDefaults[From, To] }
+  @CrossMacro
+  given derive[From, To]: PartialTransformer[From, To] =
+    CrossMacroBundle[TransformerCompanionMacros](_.derivePartialTransformerWithDefaults[From, To])
 }

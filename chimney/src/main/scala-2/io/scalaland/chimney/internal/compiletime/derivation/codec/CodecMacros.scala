@@ -12,34 +12,6 @@ final class CodecMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) with 
 
   import c.universe.{internal as _, Transformer as _, *}
 
-  def deriveCodecWithDefaults[
-      Domain: WeakTypeTag,
-      Dto: WeakTypeTag
-  ]: c.universe.Expr[Codec[Domain, Dto]] =
-    resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
-      import implicitScopeFlagsType.Underlying
-      c.Expr(
-        q"""
-        io.scalaland.chimney.Codec[${Type[Domain]}, ${Type[Dto]}](
-          encode = ${deriveTotalTransformer[
-            Domain,
-            Dto,
-            runtime.TransformerOverrides.Empty,
-            runtime.TransformerFlags.Default,
-            implicitScopeFlagsType.Underlying
-          ](ChimneyExpr.RuntimeDataStore.empty)},
-          decode = ${derivePartialTransformer[
-            Dto,
-            Domain,
-            runtime.TransformerOverrides.Empty,
-            runtime.TransformerFlags.Default,
-            implicitScopeFlagsType.Underlying
-          ](ChimneyExpr.RuntimeDataStore.empty)}
-        )
-        """
-      )
-    }
-
   def deriveCodecWithConfig[
       Domain: WeakTypeTag,
       Dto: WeakTypeTag,
@@ -77,34 +49,5 @@ final class CodecMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) with 
         """
     )
     c.Expr[Codec[Domain, Dto]](q"{ ${Expr.suppressUnused(tc)}; $codec }")
-  }
-
-  private def resolveImplicitScopeConfigAndMuteUnusedWarnings[A: Type](
-      useImplicitScopeFlags: ??<:[runtime.TransformerFlags] => Expr[A]
-  ): Expr[A] = {
-    val implicitScopeConfig = {
-      val transformerConfigurationType =
-        c.WeakTypeTag[io.scalaland.chimney.dsl.TransformerConfiguration[? <: runtime.TransformerFlags]](
-          c.typecheck(
-            tree = tq"${typeOf[io.scalaland.chimney.dsl.TransformerConfiguration[? <: runtime.TransformerFlags]]}",
-            silent = true,
-            mode = c.TYPEmode,
-            withImplicitViewsDisabled = true,
-            withMacrosDisabled = false
-          ).tpe
-        )
-
-      Expr.summonImplicit(transformerConfigurationType).toOption.getOrElse {
-        // $COVERAGE-OFF$should never happen unless someone mess around with type-level representation
-        reportError("Can't locate implicit TransformerConfiguration!")
-        // $COVERAGE-ON$
-      }
-    }
-    val implicitScopeFlagsType = c
-      .WeakTypeTag[runtime.TransformerFlags](implicitScopeConfig.tpe.tpe.typeArgs.head)
-      .as_??<:[runtime.TransformerFlags]
-
-    val body = useImplicitScopeFlags(implicitScopeFlagsType)
-    c.Expr[A](q"{ ${Expr.suppressUnused(implicitScopeConfig)}; $body }")
   }
 }

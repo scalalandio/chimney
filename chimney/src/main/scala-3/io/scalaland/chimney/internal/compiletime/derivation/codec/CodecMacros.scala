@@ -12,35 +12,6 @@ final class CodecMacros(q: Quotes) extends PlatformBridge(q) with Derivation wit
 
   import quotes.*, quotes.reflect.*
 
-  def deriveCodecWithDefaults[
-      Domain: Type,
-      Dto: Type
-  ]: Expr[Codec[Domain, Dto]] = resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
-    import implicitScopeFlagsType.Underlying as ImplicitScopeFlags
-    '{
-      Codec[Domain, Dto](
-        encode = ${
-          deriveTotalTransformer[
-            Domain,
-            Dto,
-            runtime.TransformerOverrides.Empty,
-            runtime.TransformerFlags.Default,
-            ImplicitScopeFlags
-          ](runtimeDataStore = ChimneyExpr.RuntimeDataStore.empty)
-        },
-        decode = ${
-          derivePartialTransformer[
-            Dto,
-            Domain,
-            runtime.TransformerOverrides.Empty,
-            runtime.TransformerFlags.Default,
-            ImplicitScopeFlags
-          ](runtimeDataStore = ChimneyExpr.RuntimeDataStore.empty)
-        }
-      )
-    }
-  }
-
   def deriveCodecWithConfig[
       Domain: Type,
       Dto: Type,
@@ -65,34 +36,9 @@ final class CodecMacros(q: Quotes) extends PlatformBridge(q) with Derivation wit
         }
       )
     }
-
-  private def resolveImplicitScopeConfigAndMuteUnusedWarnings[A: Type](
-      useImplicitScopeFlags: ??<:[runtime.TransformerFlags] => Expr[A]
-  ): Expr[A] = {
-    val implicitScopeConfig = scala.quoted.Expr
-      .summon[io.scalaland.chimney.dsl.TransformerConfiguration[? <: runtime.TransformerFlags]]
-      .getOrElse {
-        // $COVERAGE-OFF$should never happen unless someone mess around with type-level representation
-        reportError("Can't locate implicit TransformerConfiguration!")
-        // $COVERAGE-ON$
-      }
-    val implicitScopeFlagsType = implicitScopeConfig.asTerm.tpe.widen.typeArgs.head.asType
-      .asInstanceOf[Type[runtime.TransformerFlags]]
-      .as_??<:[runtime.TransformerFlags]
-
-    prependSuppressUnused(List(Expr.suppressUnused(implicitScopeConfig)))(
-      useImplicitScopeFlags(implicitScopeFlagsType)
-    )
-  }
 }
 
 object CodecMacros {
-
-  final def deriveCodecWithDefaults[
-      Domain: Type,
-      Dto: Type
-  ](using quotes: Quotes): Expr[Codec[Domain, Dto]] =
-    new CodecMacros(quotes).deriveCodecWithDefaults[Domain, Dto]
 
   final def deriveCodecWithConfig[
       Domain: Type,

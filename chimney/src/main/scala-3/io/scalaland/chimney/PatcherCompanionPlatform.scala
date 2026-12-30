@@ -1,6 +1,7 @@
 package io.scalaland.chimney
 
-import io.scalaland.chimney.internal.compiletime.derivation.patcher.PatcherMacros
+import hearth.{CrossMacro, CrossMacroBundle}
+import io.scalaland.chimney.internal.compiletime.derivation.patcher.PatcherCompanionMacros
 
 private[chimney] trait PatcherCompanionPlatform { this: Patcher.type =>
 
@@ -15,6 +16,7 @@ private[chimney] trait PatcherCompanionPlatform { this: Patcher.type =>
     *
     * @since 0.8.0
     */
-  inline given derive[A, Patch]: Patcher[A, Patch] =
-    ${ PatcherMacros.derivePatcherWithDefaults[A, Patch] }
+  @CrossMacro
+  given derive[A, Patch]: Patcher[A, Patch] =
+    CrossMacroBundle[PatcherCompanionMacros](_.derivePatcherWithDefaults[A, Patch])
 }

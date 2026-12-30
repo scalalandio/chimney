@@ -1,8 +1,7 @@
 package io.scalaland.chimney
 
-import io.scalaland.chimney.internal.compiletime.derivation.transformer.TransformerMacros
-
-import scala.language.experimental.macros
+import hearth.{CrossMacro, CrossMacroBundle}
+import io.scalaland.chimney.internal.compiletime.derivation.transformer.TransformerCompanionMacros
 
 private[chimney] trait TransformerCompanionPlatform { this: Transformer.type =>
 
@@ -19,6 +18,7 @@ private[chimney] trait TransformerCompanionPlatform { this: Transformer.type =>
     *
     * @since 0.2.0
     */
+  @CrossMacro
   implicit def derive[From, To]: Transformer[From, To] =
-    macro TransformerMacros.deriveTotalTransformerWithDefaults[From, To]
+    CrossMacroBundle[TransformerCompanionMacros](_.deriveTotalTransformerWithDefaults[From, To])
 }

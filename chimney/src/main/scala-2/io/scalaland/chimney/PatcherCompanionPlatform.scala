@@ -1,8 +1,7 @@
 package io.scalaland.chimney
 
-import io.scalaland.chimney.internal.compiletime.derivation.patcher.PatcherMacros
-
-import scala.language.experimental.macros
+import hearth.{CrossMacro, CrossMacroBundle}
+import io.scalaland.chimney.internal.compiletime.derivation.patcher.PatcherCompanionMacros
 
 private[chimney] trait PatcherCompanionPlatform { this: Patcher.type =>
 
@@ -17,6 +16,7 @@ private[chimney] trait PatcherCompanionPlatform { this: Patcher.type =>
     *
     * @since 0.2.0
     */
+  @CrossMacro
   implicit def derive[A, Patch]: Patcher[A, Patch] =
-    macro PatcherMacros.derivePatcherWithDefaults[A, Patch]
+    CrossMacroBundle[PatcherCompanionMacros](_.derivePatcherWithDefaults[A, Patch])
 }

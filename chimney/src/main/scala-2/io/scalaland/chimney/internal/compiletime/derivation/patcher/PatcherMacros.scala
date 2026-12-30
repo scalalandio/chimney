@@ -97,44 +97,4 @@ final class PatcherMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) wit
     val body = derivePatcher[A, Patch, Overrides, InstanceFlags, ImplicitScopeFlags](rds)
     c.Expr[Patcher[A, Patch]](q"{ ${Expr.suppressUnused(pc)}; $body }")
   }
-
-  def derivePatcherWithDefaults[
-      A: WeakTypeTag,
-      Patch: WeakTypeTag
-  ]: Expr[Patcher[A, Patch]] =
-    resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
-      import implicitScopeFlagsType.Underlying as ImplicitScopeFlags
-      derivePatcher[A, Patch, runtime.PatcherOverrides.Empty, runtime.PatcherFlags.Default, ImplicitScopeFlags](
-        ChimneyExpr.RuntimeDataStore.empty
-      )
-    }
-
-  private def resolveImplicitScopeConfigAndMuteUnusedWarnings[A: Type](
-      useImplicitScopeFlags: ??<:[runtime.PatcherFlags] => Expr[A]
-  ): Expr[A] = {
-    val implicitScopeConfig = {
-      val patcherConfigurationType =
-        c.WeakTypeTag[io.scalaland.chimney.dsl.PatcherConfiguration[? <: runtime.PatcherFlags]](
-          c.typecheck(
-            tree = tq"${typeOf[io.scalaland.chimney.dsl.PatcherConfiguration[? <: runtime.PatcherFlags]]}",
-            silent = true,
-            mode = c.TYPEmode,
-            withImplicitViewsDisabled = true,
-            withMacrosDisabled = false
-          ).tpe
-        )
-
-      Expr.summonImplicit(patcherConfigurationType).toOption.getOrElse {
-        // $COVERAGE-OFF$should never happen unless someone mess around with type-level representation
-        reportError("Can't locate implicit PatcherConfiguration!")
-        // $COVERAGE-ON$
-      }
-    }
-    val implicitScopeFlagsType = c
-      .WeakTypeTag[runtime.PatcherFlags](implicitScopeConfig.tpe.tpe.typeArgs.head)
-      .as_??<:[runtime.PatcherFlags]
-
-    val body = useImplicitScopeFlags(implicitScopeFlagsType)
-    c.Expr[A](q"{ ${Expr.suppressUnused(implicitScopeConfig)}; $body }")
-  }
 }

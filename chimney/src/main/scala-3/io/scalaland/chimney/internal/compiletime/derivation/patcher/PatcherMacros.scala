@@ -23,35 +23,6 @@ final class PatcherMacros(q: Quotes) extends PlatformBridge(q) with Derivation w
     derivePatcher[A, Patch, Overrides, Flags, ImplicitScopeFlags](runtimeDataStore =
       flattenedRuntimeDataStore(pc)(pc => '{ $pc.runtimeData })
     )
-
-  def derivePatcherWithDefaults[
-      A: Type,
-      Patch: Type
-  ]: Expr[Patcher[A, Patch]] = resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
-    import implicitScopeFlagsType.Underlying as ImplicitScopeFlags
-    derivePatcher[A, Patch, runtime.PatcherOverrides.Empty, runtime.PatcherFlags.Default, ImplicitScopeFlags](
-      runtimeDataStore = ChimneyExpr.RuntimeDataStore.empty
-    )
-  }
-
-  private def resolveImplicitScopeConfigAndMuteUnusedWarnings[A: Type](
-      useImplicitScopeFlags: ??<:[runtime.PatcherFlags] => Expr[A]
-  ): Expr[A] = {
-    val implicitScopeConfig = scala.quoted.Expr
-      .summon[io.scalaland.chimney.dsl.PatcherConfiguration[? <: runtime.PatcherFlags]]
-      .getOrElse {
-        // $COVERAGE-OFF$should never happen unless someone mess around with type-level representation
-        reportError("Can't locate implicit PatcherConfiguration!")
-        // $COVERAGE-ON$
-      }
-    val implicitScopeFlagsType = implicitScopeConfig.asTerm.tpe.widen.typeArgs.head.asType
-      .asInstanceOf[Type[runtime.PatcherFlags]]
-      .as_??<:[runtime.PatcherFlags]
-
-    prependSuppressUnused(List(Expr.suppressUnused(implicitScopeConfig)))(
-      useImplicitScopeFlags(implicitScopeFlagsType)
-    )
-  }
 }
 
 object PatcherMacros {
@@ -64,9 +35,6 @@ object PatcherMacros {
       ImplicitScopeFlags <: runtime.PatcherFlags: Type
   ](pd: Expr[PatcherDefinition[A, Patch, Overrides, Flags]])(using q: Quotes): Expr[Patcher[A, Patch]] =
     new PatcherMacros(q).derivePatcherWithConfig[A, Patch, Overrides, Flags, ImplicitScopeFlags](pd)
-
-  final def derivePatcherWithDefaults[A: Type, Patch: Type](using q: Quotes): Expr[Patcher[A, Patch]] =
-    new PatcherMacros(q).derivePatcherWithDefaults[A, Patch]
 
   final def derivePatcherResultWithConfig[
       A: Type,

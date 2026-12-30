@@ -12,35 +12,6 @@ final class IsoMacros(q: Quotes) extends PlatformBridge(q) with Derivation with 
 
   import quotes.*, quotes.reflect.*
 
-  def deriveIsoWithDefaults[
-      First: Type,
-      Second: Type
-  ]: Expr[Iso[First, Second]] = resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
-    import implicitScopeFlagsType.Underlying as ImplicitScopeFlags
-    '{
-      Iso[First, Second](
-        first = ${
-          deriveTotalTransformer[
-            First,
-            Second,
-            runtime.TransformerOverrides.Empty,
-            runtime.TransformerFlags.Default,
-            ImplicitScopeFlags
-          ](runtimeDataStore = ChimneyExpr.RuntimeDataStore.empty)
-        },
-        second = ${
-          deriveTotalTransformer[
-            Second,
-            First,
-            runtime.TransformerOverrides.Empty,
-            runtime.TransformerFlags.Default,
-            ImplicitScopeFlags
-          ](runtimeDataStore = ChimneyExpr.RuntimeDataStore.empty)
-        }
-      )
-    }
-  }
-
   def deriveIsoWithConfig[
       First: Type,
       Second: Type,
@@ -65,34 +36,9 @@ final class IsoMacros(q: Quotes) extends PlatformBridge(q) with Derivation with 
         }
       )
     }
-
-  private def resolveImplicitScopeConfigAndMuteUnusedWarnings[A: Type](
-      useImplicitScopeFlags: ??<:[runtime.TransformerFlags] => Expr[A]
-  ): Expr[A] = {
-    val implicitScopeConfig = scala.quoted.Expr
-      .summon[io.scalaland.chimney.dsl.TransformerConfiguration[? <: runtime.TransformerFlags]]
-      .getOrElse {
-        // $COVERAGE-OFF$should never happen unless someone mess around with type-level representation
-        reportError("Can't locate implicit TransformerConfiguration!")
-        // $COVERAGE-ON$
-      }
-    val implicitScopeFlagsType = implicitScopeConfig.asTerm.tpe.widen.typeArgs.head.asType
-      .asInstanceOf[Type[runtime.TransformerFlags]]
-      .as_??<:[runtime.TransformerFlags]
-
-    prependSuppressUnused(List(Expr.suppressUnused(implicitScopeConfig)))(
-      useImplicitScopeFlags(implicitScopeFlagsType)
-    )
-  }
 }
 
 object IsoMacros {
-
-  final def deriveIsoWithDefaults[
-      First: Type,
-      Second: Type
-  ](using quotes: Quotes): Expr[Iso[First, Second]] =
-    new IsoMacros(quotes).deriveIsoWithDefaults[First, Second]
 
   final def deriveIsoWithConfig[
       First: Type,

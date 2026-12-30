@@ -40,21 +40,6 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       }
     )
 
-  def deriveTotalTransformerWithDefaults[
-      From: WeakTypeTag,
-      To: WeakTypeTag
-  ]: Expr[Transformer[From, To]] =
-    resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
-      import implicitScopeFlagsType.Underlying as ImplicitScopeFlags
-      deriveTotalTransformer[
-        From,
-        To,
-        runtime.TransformerOverrides.Empty,
-        runtime.TransformerFlags.Default,
-        ImplicitScopeFlags
-      ](ChimneyExpr.RuntimeDataStore.empty)
-    }
-
   def deriveTotalTransformerWithConfig[
       From: WeakTypeTag,
       To: WeakTypeTag,
@@ -122,21 +107,6 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       }
     )
 
-  def derivePartialTransformerWithDefaults[
-      From: WeakTypeTag,
-      To: WeakTypeTag
-  ]: c.universe.Expr[PartialTransformer[From, To]] =
-    resolveImplicitScopeConfigAndMuteUnusedWarnings { implicitScopeFlagsType =>
-      import implicitScopeFlagsType.Underlying
-      derivePartialTransformer[
-        From,
-        To,
-        runtime.TransformerOverrides.Empty,
-        runtime.TransformerFlags.Default,
-        implicitScopeFlagsType.Underlying
-      ](ChimneyExpr.RuntimeDataStore.empty)
-    }
-
   def derivePartialTransformerWithConfig[
       From: WeakTypeTag,
       To: WeakTypeTag,
@@ -150,35 +120,6 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
     val rds = flattenedDefinitionRDS(q"${c.prefix.tree}.runtimeData")
     val body = derivePartialTransformer[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](rds)
     c.Expr[PartialTransformer[From, To]](q"{ ${Expr.suppressUnused(tc)}; $body }")
-  }
-
-  private def resolveImplicitScopeConfigAndMuteUnusedWarnings[A: Type](
-      useImplicitScopeFlags: ??<:[runtime.TransformerFlags] => Expr[A]
-  ): Expr[A] = {
-    val implicitScopeConfig = {
-      val transformerConfigurationType =
-        c.WeakTypeTag[io.scalaland.chimney.dsl.TransformerConfiguration[? <: runtime.TransformerFlags]](
-          c.typecheck(
-            tree = tq"${typeOf[io.scalaland.chimney.dsl.TransformerConfiguration[? <: runtime.TransformerFlags]]}",
-            silent = true,
-            mode = c.TYPEmode,
-            withImplicitViewsDisabled = true,
-            withMacrosDisabled = false
-          ).tpe
-        )
-
-      Expr.summonImplicit(transformerConfigurationType).toOption.getOrElse {
-        // $COVERAGE-OFF$should never happen unless someone mess around with type-level representation
-        reportError("Can't locate implicit TransformerConfiguration!")
-        // $COVERAGE-ON$
-      }
-    }
-    val implicitScopeFlagsType = c
-      .WeakTypeTag[runtime.TransformerFlags](implicitScopeConfig.tpe.tpe.typeArgs.head)
-      .as_??<:[runtime.TransformerFlags]
-
-    val body = useImplicitScopeFlags(implicitScopeFlagsType)
-    c.Expr[A](q"{ ${Expr.suppressUnused(implicitScopeConfig)}; $body }")
   }
 
   private def flattenedDefinitionRDS(
