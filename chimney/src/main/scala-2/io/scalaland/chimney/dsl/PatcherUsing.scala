@@ -1,10 +1,10 @@
 package io.scalaland.chimney.dsl
 
+import hearth.{CrossMacro, CrossMacroBundle}
 import io.scalaland.chimney.internal.compiletime.derivation.patcher.PatcherMacros
+
 import io.scalaland.chimney.internal.compiletime.dsl.PatcherUsingMacros
 import io.scalaland.chimney.internal.runtime.{PatcherFlags, PatcherOverrides, Path, WithRuntimeDataStore}
-
-import scala.language.experimental.macros
 
 /** Provides operations to customize [[io.scalaland.chimney.Patcher]] logic for specific object value and patch value.
   *
@@ -44,10 +44,13 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
     *
     * @since 1.7.0
     */
+  @CrossMacro
   def withFieldConst[T, U](selectorObj: A => T, value: U)(implicit
       ev: U <:< T
   ): PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags] =
-    macro PatcherUsingMacros.withFieldConstImpl[A, Patch, Overrides, Flags]
+    CrossMacroBundle[PatcherUsingMacros].whitebox(
+      _.withFieldConst[A, Patch, Overrides, Flags, T, U](this, selectorObj, value)(ev)
+    )
 
   /** Use the function `f` to compute a value of the field picked using the `selectorObj`.
     *
@@ -69,11 +72,13 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
     *
     * @since 1.7.0
     */
-  def withFieldComputed[T, U](
-      selectorObj: A => T,
-      f: Patch => U
-  )(implicit ev: U <:< T): PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags] =
-    macro PatcherUsingMacros.withFieldComputedImpl[A, Patch, Overrides, Flags]
+  @CrossMacro
+  def withFieldComputed[T, U](selectorObj: A => T, f: Patch => U)(implicit
+      ev: U <:< T
+  ): PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags] =
+    CrossMacroBundle[PatcherUsingMacros].whitebox(
+      _.withFieldComputed[A, Patch, Overrides, Flags, T, U](this, selectorObj, f)(ev)
+    )
 
   /** Use the function `f` to compute a value of the field picked using the `selectorObj` from a value extracted with
     * `selectorPatch` as an input.
@@ -100,11 +105,13 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
     *
     * @since 1.7.0
     */
-  def withFieldComputedFrom[S, T, U](selectorPatch: Patch => S)(
-      selectorObj: A => T,
-      f: S => U
-  )(implicit ev: U <:< T): PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags] =
-    macro PatcherUsingMacros.withFieldComputedFromImpl[A, Patch, Overrides, Flags]
+  @CrossMacro
+  def withFieldComputedFrom[S, T, U](
+      selectorPatch: Patch => S
+  )(selectorObj: A => T, f: S => U)(implicit ev: U <:< T): PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags] =
+    CrossMacroBundle[PatcherUsingMacros].whitebox(
+      _.withFieldComputedFrom[A, Patch, Overrides, Flags, S, T, U](this, selectorPatch)(selectorObj, f)(ev)
+    )
 
   /** Mark `Patch`` field as expected to be ignored, so that the orignial value would be used.
     *
@@ -120,8 +127,11 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
     *
     * @since 1.7.0
     */
+  @CrossMacro
   def withFieldIgnored[T](selectorPatch: Patch => T): PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags] =
-    macro PatcherUsingMacros.withFieldIgnoredImpl[A, Patch, Overrides, Flags]
+    CrossMacroBundle[PatcherUsingMacros].whitebox(
+      _.withFieldIgnored[A, Patch, Overrides, Flags, T](this, selectorPatch)
+    )
 
   /** Define a flag only on some source value using the `selectorTo`, rather than globally.
     *
@@ -137,10 +147,13 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
     *
     * @since 1.7.0
     */
+  @CrossMacro
   def withPatchedValueFlag[T](
       selectorObj: A => T
   ): PatcherPatchedValueFlagsDsl.OfPatcherUsing[A, Patch, Overrides, Flags, ? <: Path] =
-    macro PatcherUsingMacros.withPatchedValueFlagImpl[A, Patch, Overrides, Flags]
+    CrossMacroBundle[PatcherUsingMacros].whitebox(
+      _.withPatchedValueFlag[A, Patch, Overrides, Flags, T](this, selectorObj)
+    )
 
   /** Applies configured patching in-place.
     *
@@ -149,9 +162,9 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
     *
     * @since 0.4.0
     */
-  def patch[ImplicitScopeFlags <: PatcherFlags](implicit
-      pc: PatcherConfiguration[ImplicitScopeFlags]
-  ): A = macro PatcherMacros.derivePatchWithConfig[A, Patch, Overrides, Flags, ImplicitScopeFlags]
+  @CrossMacro
+  def patch[ImplicitScopeFlags <: PatcherFlags](implicit pc: PatcherConfiguration[ImplicitScopeFlags]): A =
+    CrossMacroBundle[PatcherMacros](_.derivePatchWithConfig[A, Patch, Overrides, Flags, ImplicitScopeFlags](this, pc))
 
   private[chimney] def addOverride(overrideData: Any): this.type =
     new PatcherUsing(obj, objPatch, pd.addOverride(overrideData)).asInstanceOf[this.type]

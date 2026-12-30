@@ -1,7 +1,7 @@
 package io.scalaland.chimney
 
 import hearth.{CrossMacro, CrossMacroBundle}
-import io.scalaland.chimney.internal.compiletime.derivation.transformer.TransformerCompanionMacros
+import io.scalaland.chimney.internal.compiletime.derivation.transformer.TransformerMacros
 
 private[chimney] trait CodecCompanionPlatform { this: Codec.type =>
 
@@ -20,5 +20,5 @@ private[chimney] trait CodecCompanionPlatform { this: Codec.type =>
     */
   @CrossMacro
   def derive[Domain, Dto]: Codec[Domain, Dto] =
-    CrossMacroBundle[TransformerCompanionMacros](_.deriveCodecWithDefaults[Domain, Dto])
+    CrossMacroBundle[TransformerMacros](_.deriveCodecWithDefaults[Domain, Dto])
 }

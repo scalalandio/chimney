@@ -1,10 +1,10 @@
 package io.scalaland.chimney.dsl
 
+import hearth.{CrossMacro, CrossMacroBundle}
+
 import io.scalaland.chimney.internal.compiletime.dsl.PartialTransformerDefinitionForAllMacros
 import io.scalaland.chimney.internal.runtime.{TransformerFlags, TransformerOverrides, WithRuntimeDataStore}
 import io.scalaland.chimney.partial
-
-import scala.language.experimental.macros
 
 /** Scoped builder for defining overrides that apply to all matching `[FromMatch, ToMatch]` derivations.
   *
@@ -38,42 +38,49 @@ final class PartialTransformerDefinitionForAll[
     *
     * @since 1.10.0
     */
+  @CrossMacro
   def withFieldRenamed[T, U](
       selectorFrom: FromMatch => T,
       selectorTo: ToMatch => U
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionForAllMacros.withFieldRenamedImpl[From, To, Overrides, Flags, FromMatch, ToMatch]
+    CrossMacroBundle[PartialTransformerDefinitionForAllMacros].whitebox(
+      _.withFieldRenamed[From, To, Overrides, Flags, FromMatch, ToMatch, T, U](this, selectorFrom, selectorTo)
+    )
 
   /** Use the `value` provided here for the field picked using `selector`.
     *
     * @since 1.10.0
     */
-  def withFieldConst[T, U](
-      selector: ToMatch => T,
-      value: U
-  )(implicit ev: U <:< T): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionForAllMacros.withFieldConstImpl[From, To, Overrides, Flags, FromMatch, ToMatch]
+  @CrossMacro
+  def withFieldConst[T, U](selector: ToMatch => T, value: U)(implicit
+      ev: U <:< T
+  ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[PartialTransformerDefinitionForAllMacros].whitebox(
+      _.withFieldConst[From, To, Overrides, Flags, FromMatch, ToMatch, T, U](this, selector, value)(ev)
+    )
 
   /** Use the function `f` to compute the value of the field picked using `selector`.
     *
     * @since 1.10.0
     */
-  def withFieldComputed[T, U](
-      selector: ToMatch => T,
-      f: FromMatch => U
-  )(implicit ev: U <:< T): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionForAllMacros.withFieldComputedImpl[From, To, Overrides, Flags, FromMatch, ToMatch]
+  @CrossMacro
+  def withFieldComputed[T, U](selector: ToMatch => T, f: FromMatch => U)(implicit
+      ev: U <:< T
+  ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[PartialTransformerDefinitionForAllMacros].whitebox(
+      _.withFieldComputed[From, To, Overrides, Flags, FromMatch, ToMatch, T, U](this, selector, f)(ev)
+    )
 
   /** Use the function `f` to compute the partial result for the field picked using `selector`.
     *
     * @since 1.10.0
     */
-  def withFieldComputedPartial[T, U](
-      selector: ToMatch => T,
-      f: FromMatch => partial.Result[U]
-  )(implicit ev: U <:< T): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionForAllMacros
-      .withFieldComputedPartialImpl[From, To, Overrides, Flags, FromMatch, ToMatch]
+  @CrossMacro
+  def withFieldComputedPartial[T, U](selector: ToMatch => T, f: FromMatch => partial.Result[U])(implicit
+      ev: U <:< T
+  ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[PartialTransformerDefinitionForAllMacros]
+      .whitebox(_.withFieldComputedPartial[From, To, Overrides, Flags, FromMatch, ToMatch, T, U](this, selector, f)(ev))
 
   private[chimney] def addOverride(overrideData: Any): this.type =
     new PartialTransformerDefinitionForAll[From, To, Overrides, Flags, FromMatch, ToMatch](

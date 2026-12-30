@@ -1,7 +1,9 @@
 package io.scalaland.chimney.dsl
 
+import hearth.{CrossMacro, CrossMacroBundle}
+import io.scalaland.chimney.internal.compiletime.derivation.transformer.TransformerMacros
+
 import io.scalaland.chimney.Iso
-import io.scalaland.chimney.internal.compiletime.derivation.iso.IsoMacros
 import io.scalaland.chimney.internal.compiletime.dsl.IsoDefinitionMacros
 import io.scalaland.chimney.internal.runtime.{ChimneySelector, TransformerFlags, TransformerOverrides}
 import scala.annotation.nowarn
@@ -36,8 +38,6 @@ final class IsoDefinition[
       Flags
     ] {
 
-  private given ChimneySelector = null.asInstanceOf[ChimneySelector]
-
   /** Use `selectorFirst` field in `First` to obtain the value of `selectorSecond` field in `Second`.
     *
     * By default, if `First` is missing field picked by `selectorSecond` (or reverse) the compilation fails.
@@ -59,11 +59,18 @@ final class IsoDefinition[
     *
     * @since 1.2.0
     */
-  transparent inline def withFieldRenamed[T, U](
-      inline selectorFirst: ChimneySelector ?=> First => T,
-      inline selectorSecond: ChimneySelector ?=> Second => U
+  @CrossMacro
+  def withFieldRenamed[T, U](
+      selectorFirst: ChimneySelector ?=> First => T,
+      selectorSecond: ChimneySelector ?=> Second => U
   ): IsoDefinition[First, Second, ? <: TransformerOverrides, ? <: TransformerOverrides, Flags] =
-    ${ IsoDefinitionMacros.withFieldRenamedImpl('this, 'selectorFirst, 'selectorSecond) }
+    CrossMacroBundle[IsoDefinitionMacros].whitebox(
+      _.withFieldRenamed[First, Second, FirstOverrides, SecondOverrides, Flags, T, U](
+        this,
+        selectorFirst,
+        selectorSecond
+      )
+    )
 
   /** Use `FirstSubtype` in `First` as a source for `SecondSubtype` in `Second`.
     *
@@ -80,27 +87,23 @@ final class IsoDefinition[
     *
     * @since 1.2.0
     */
-  transparent inline def withSealedSubtypeRenamed[DomainSubtype, DtoSubtype]
+  @CrossMacro
+  def withSealedSubtypeRenamed[DomainSubtype, DtoSubtype]
       : IsoDefinition[First, Second, ? <: TransformerOverrides, ? <: TransformerOverrides, Flags] =
-    ${
-      IsoDefinitionMacros
-        .withSealedSubtypeRenamedImpl[First, Second, FirstOverrides, SecondOverrides, Flags, DomainSubtype, DtoSubtype](
-          'this
-        )
-    }
+    CrossMacroBundle[IsoDefinitionMacros].whitebox(
+      _.withSealedSubtypeRenamed[First, Second, FirstOverrides, SecondOverrides, Flags, DomainSubtype, DtoSubtype](this)
+    )
 
   /** Alias to [[withSealedSubtypeRenamed]].
     *
     * @since 1.2.0
     */
-  transparent inline def withEnumCaseRenamed[DomainSubtype, DtoSubtype]
+  @CrossMacro
+  def withEnumCaseRenamed[DomainSubtype, DtoSubtype]
       : IsoDefinition[First, Second, ? <: TransformerOverrides, ? <: TransformerOverrides, Flags] =
-    ${
-      IsoDefinitionMacros
-        .withSealedSubtypeRenamedImpl[First, Second, FirstOverrides, SecondOverrides, Flags, DomainSubtype, DtoSubtype](
-          'this
-        )
-    }
+    CrossMacroBundle[IsoDefinitionMacros].whitebox(
+      _.withSealedSubtypeRenamed[First, Second, FirstOverrides, SecondOverrides, Flags, DomainSubtype, DtoSubtype](this)
+    )
 
   /** Build Iso using current configuration.
     *
@@ -112,8 +115,11 @@ final class IsoDefinition[
     *
     * @since 1.2.0
     */
-  inline def buildIso[ImplicitScopeFlags <: TransformerFlags](using
-      @scala.annotation.unused tc: TransformerConfiguration[ImplicitScopeFlags]
+  @CrossMacro
+  def buildIso[ImplicitScopeFlags <: TransformerFlags](using
+      tc: TransformerConfiguration[ImplicitScopeFlags]
   ): Iso[First, Second] =
-    ${ IsoMacros.deriveIsoWithConfig[First, Second, FirstOverrides, SecondOverrides, Flags, ImplicitScopeFlags]('this) }
+    CrossMacroBundle[TransformerMacros](
+      _.deriveIsoWithConfig[First, Second, FirstOverrides, SecondOverrides, Flags, ImplicitScopeFlags](this, tc)
+    )
 }

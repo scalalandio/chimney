@@ -3,11 +3,11 @@ package io.scalaland.chimney.internal.compiletime.derivation
 import io.scalaland.chimney.internal.compiletime.ChimneyDefinitions
 import io.scalaland.chimney.internal.runtime
 
-/** The per-version part of the companions' `derive` (the shared [[transformer.TransformerCompanionMacros]] and
-  * [[patcher.PatcherCompanionMacros]]): reads the flags of the `TransformerConfiguration`/`PatcherConfiguration` in
-  * implicit scope, and marks that configuration as used in the generated code.
+/** The per-version part shared by [[transformer.TransformerMacros]] and [[patcher.PatcherMacros]]: reads the flags of
+  * the `TransformerConfiguration`/`PatcherConfiguration` in implicit scope, and marks that configuration as used in the
+  * generated code.
   */
-private[compiletime] trait ImplicitScopeConfigs {
+private[compiletime] trait DerivationPlatform {
   this: hearth.MacroCommonsScala2 & ChimneyDefinitions =>
 
   import c.universe.{internal as _, Transformer as _, *}

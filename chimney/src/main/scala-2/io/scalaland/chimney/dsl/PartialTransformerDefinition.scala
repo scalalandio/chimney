@@ -1,7 +1,9 @@
 package io.scalaland.chimney.dsl
 
-import io.scalaland.chimney.{partial, PartialTransformer}
+import hearth.{CrossMacro, CrossMacroBundle}
 import io.scalaland.chimney.internal.compiletime.derivation.transformer.TransformerMacros
+
+import io.scalaland.chimney.{partial, PartialTransformer}
 import io.scalaland.chimney.internal.compiletime.dsl.PartialTransformerDefinitionMacros
 import io.scalaland.chimney.internal.runtime.{
   IsFunction,
@@ -10,8 +12,6 @@ import io.scalaland.chimney.internal.runtime.{
   TransformerOverrides,
   WithRuntimeDataStore
 }
-
-import scala.language.experimental.macros
 
 /** Allows customization of [[io.scalaland.chimney.PartialTransformer]] derivation.
   *
@@ -57,10 +57,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 0.7.0
     */
+  @CrossMacro
   def withFieldConst[T, U](selector: To => T, value: U)(implicit
       ev: U <:< T
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withFieldConstImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withFieldConst[From, To, Overrides, Flags, T, U](this, selector, value)(ev)
+    )
 
   /** Use provided partial result `value` for field picked using `selector`.
     *
@@ -83,10 +86,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 0.7.0
     */
+  @CrossMacro
   def withFieldConstPartial[T, U](selector: To => T, value: partial.Result[U])(implicit
       ev: U <:< T
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withFieldConstPartialImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withFieldConstPartial[From, To, Overrides, Flags, T, U](this, selector, value)(ev)
+    )
 
   /** Use the function `f` to compute a value of the field picked using the `selector`.
     *
@@ -109,10 +115,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 0.7.0
     */
+  @CrossMacro
   def withFieldComputed[T, U](selector: To => T, f: From => U)(implicit
       ev: U <:< T
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withFieldComputedImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withFieldComputed[From, To, Overrides, Flags, T, U](this, selector, f)(ev)
+    )
 
   /** Use the function `f` to compute a value of the field picked using the `selectorTo` from a value extracted with
     * `selectorFrom` as an input.
@@ -140,10 +149,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.6.0
     */
+  @CrossMacro
   def withFieldComputedFrom[S, T, U](selectorFrom: From => S)(selectorTo: To => T, f: S => U)(implicit
       ev: U <:< T
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withFieldComputedFromImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withFieldComputedFrom[From, To, Overrides, Flags, S, T, U](this, selectorFrom)(selectorTo, f)(ev)
+    )
 
   /** Use the function `f` to compute a partial result for the field picked using the `selector`.
     *
@@ -166,11 +178,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 0.7.0
     */
-  def withFieldComputedPartial[T, U](
-      selector: To => T,
-      f: From => partial.Result[U]
-  )(implicit ev: U <:< T): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withFieldComputedPartialImpl[From, To, Overrides, Flags]
+  @CrossMacro
+  def withFieldComputedPartial[T, U](selector: To => T, f: From => partial.Result[U])(implicit
+      ev: U <:< T
+  ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withFieldComputedPartial[From, To, Overrides, Flags, T, U](this, selector, f)(ev)
+    )
 
   /** Use the function `f` to compute a partial result for the field picked using the `selector`.
     *
@@ -195,11 +209,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.10.0
     */
-  def withFieldComputedPartialFailFast[T, U](
-      selector: To => T,
-      f: (From, Boolean) => partial.Result[U]
-  )(implicit ev: U <:< T): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withFieldComputedPartialFailFastImpl[From, To, Overrides, Flags]
+  @CrossMacro
+  def withFieldComputedPartialFailFast[T, U](selector: To => T, f: (From, Boolean) => partial.Result[U])(implicit
+      ev: U <:< T
+  ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withFieldComputedPartialFailFast[From, To, Overrides, Flags, T, U](this, selector, f)(ev)
+    )
 
   /** Use the function `f` to compute a partial result of the field picked using the `selectorTo` from a value extracted
     * with `selectorFrom` as an input.
@@ -227,11 +243,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.6.0
     */
-  def withFieldComputedPartialFrom[S, T, U](selectorFrom: From => S)(
-      selectorTo: To => T,
-      f: S => partial.Result[U]
-  )(implicit ev: U <:< T): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withFieldComputedPartialFromImpl[From, To, Overrides, Flags]
+  @CrossMacro
+  def withFieldComputedPartialFrom[S, T, U](selectorFrom: From => S)(selectorTo: To => T, f: S => partial.Result[U])(
+      implicit ev: U <:< T
+  ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withFieldComputedPartialFrom[From, To, Overrides, Flags, S, T, U](this, selectorFrom)(selectorTo, f)(ev)
+    )
 
   /** Use the function `f` to compute a partial result of the field picked using the `selectorTo` from a value extracted
     * with `selectorFrom` as an input.
@@ -261,11 +279,15 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.10.0
     */
-  def withFieldComputedPartialFromFailFast[S, T, U](selectorFrom: From => S)(
-      selectorTo: To => T,
-      f: (S, Boolean) => partial.Result[U]
-  )(implicit ev: U <:< T): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withFieldComputedPartialFromFailFastImpl[From, To, Overrides, Flags]
+  @CrossMacro
+  def withFieldComputedPartialFromFailFast[S, T, U](
+      selectorFrom: From => S
+  )(selectorTo: To => T, f: (S, Boolean) => partial.Result[U])(implicit
+      ev: U <:< T
+  ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withFieldComputedPartialFromFailFast[From, To, Overrides, Flags, S, T, U](this, selectorFrom)(selectorTo, f)(ev)
+    )
 
   /** Use the `selectorFrom` field in `From` to obtain the value of the `selectorTo` field in `To`.
     *
@@ -288,11 +310,14 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 0.7.0
     */
+  @CrossMacro
   def withFieldRenamed[T, U](
       selectorFrom: From => T,
       selectorTo: To => U
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withFieldRenamedImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withFieldRenamed[From, To, Overrides, Flags, T, U](this, selectorFrom, selectorTo)
+    )
 
   /** Mark field as expected to be unused when it would fail [[UnusedFieldPolicy]] by default.
     *
@@ -309,10 +334,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.7.0
     */
+  @CrossMacro
   def withFieldUnused[T](
       selectorFrom: From => T
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withFieldUnusedImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withFieldUnused[From, To, Overrides, Flags, T](this, selectorFrom)
+    )
 
   /** Use `f` to calculate the unmatched subtype when mapping one sealed/enum into another.
     *
@@ -338,19 +366,25 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.0.0
     */
+  @CrossMacro
   def withSealedSubtypeHandled[Subtype](
       f: Subtype => To
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withSealedSubtypeHandledImpl[From, To, Overrides, Flags, Subtype]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withSealedSubtypeHandled[From, To, Overrides, Flags, Subtype](this, f)
+    )
 
   /** Alias to [[withSealedSubtypeHandled]].
     *
     * @since 1.0.0
     */
+  @CrossMacro
   def withEnumCaseHandled[Subtype](
       f: Subtype => To
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withSealedSubtypeHandledImpl[From, To, Overrides, Flags, Subtype]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withSealedSubtypeHandled[From, To, Overrides, Flags, Subtype](this, f)
+    )
 
   /** Use `f` to calculate the unmatched subtype's partial.Result when mapping one sealed/enum into another.
     *
@@ -377,19 +411,25 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 0.7.0
     */
+  @CrossMacro
   def withSealedSubtypeHandledPartial[Subtype](
       f: Subtype => partial.Result[To]
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withSealedSubtypeHandledPartialImpl[From, To, Overrides, Flags, Subtype]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withSealedSubtypeHandledPartial[From, To, Overrides, Flags, Subtype](this, f)
+    )
 
   /** Alias to [[withSealedSubtypeHandledPartial]].
     *
     * @since 1.0.0
     */
+  @CrossMacro
   def withEnumCaseHandledPartial[Subtype](
       f: Subtype => partial.Result[To]
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withSealedSubtypeHandledPartialImpl[From, To, Overrides, Flags, Subtype]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withSealedSubtypeHandledPartial[From, To, Overrides, Flags, Subtype](this, f)
+    )
 
   /** Use `f` to calculate the unmatched subtype's partial.Result when mapping one sealed/enum into another.
     *
@@ -419,21 +459,23 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.10.0
     */
+  @CrossMacro
   def withSealedSubtypeHandledPartialFailFast[Subtype](
       f: (Subtype, Boolean) => partial.Result[To]
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros
-      .withSealedSubtypeHandledPartialFailFastImpl[From, To, Overrides, Flags, Subtype]
+    CrossMacroBundle[PartialTransformerDefinitionMacros]
+      .whitebox(_.withSealedSubtypeHandledPartialFailFast[From, To, Overrides, Flags, Subtype](this, f))
 
   /** Alias to [[withSealedSubtypeHandledPartialFailFast]].
     *
     * @since 1.10.0
     */
+  @CrossMacro
   def withEnumCaseHandledPartialFailFast[Subtype](
       f: (Subtype, Boolean) => partial.Result[To]
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros
-      .withSealedSubtypeHandledPartialFailFastImpl[From, To, Overrides, Flags, Subtype]
+    CrossMacroBundle[PartialTransformerDefinitionMacros]
+      .whitebox(_.withSealedSubtypeHandledPartialFailFast[From, To, Overrides, Flags, Subtype](this, f))
 
   /** Use the `FromSubtype` in `From` as a source for the `ToSubtype` in `To`.
     *
@@ -450,19 +492,21 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.2.0
     */
+  @CrossMacro
   def withSealedSubtypeRenamed[FromSubtype, ToSubtype]
       : PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros
-      .withSealedSubtypeRenamedImpl[From, To, Overrides, Flags, FromSubtype, ToSubtype]
+    CrossMacroBundle[PartialTransformerDefinitionMacros]
+      .whitebox(_.withSealedSubtypeRenamed[From, To, Overrides, Flags, FromSubtype, ToSubtype](this))
 
   /** Alias to [[withSealedSubtypeRenamed]].
     *
     * @since 1.2.0
     */
+  @CrossMacro
   def withEnumCaseRenamed[FromSubtype, ToSubtype]
       : PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros
-      .withSealedSubtypeRenamedImpl[From, To, Overrides, Flags, FromSubtype, ToSubtype]
+    CrossMacroBundle[PartialTransformerDefinitionMacros]
+      .whitebox(_.withSealedSubtypeRenamed[From, To, Overrides, Flags, FromSubtype, ToSubtype](this))
 
   /** Mark subtype as expected to be unmatched when it would fail [[UnmatchedSubtypePolicy]] by default.
     *
@@ -479,19 +523,25 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.7.0
     */
+  @CrossMacro
   def withSealedSubtypeUnmatched[T](
       selectorTo: To => T
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withSealedSubtypeUnmatchedImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withSealedSubtypeUnmatched[From, To, Overrides, Flags, T](this, selectorTo)
+    )
 
   /** Alias to [[withSealedSubtypeUnmatched]].
     *
     * @since 1.7.0
     */
+  @CrossMacro
   def withEnumCaseUnmatched[T](
       selectorTo: To => T
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withSealedSubtypeUnmatchedImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withSealedSubtypeUnmatched[From, To, Overrides, Flags, T](this, selectorTo)
+    )
 
   /** To use `fallback` when the source of type `From` is missing fields.
     *
@@ -510,10 +560,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.7.0
     */
+  @CrossMacro
   def withFallback[FromFallback](
       fallback: FromFallback
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withFallbackImpl[From, To, Overrides, Flags, FromFallback]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withFallback[From, To, Overrides, Flags, FromFallback](this, fallback)
+    )
 
   /** To use `fallback` when the source of type `T`, extracted with `selectorFrom`, is missing fields.
     *
@@ -536,10 +589,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.7.0
     */
-  def withFallbackFrom[T, FromFallback](selectorFrom: From => T)(
-      fallback: FromFallback
-  ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withFallbackFromImpl[From, To, Overrides, Flags, FromFallback]
+  @CrossMacro
+  def withFallbackFrom[T, FromFallback](
+      selectorFrom: From => T
+  )(fallback: FromFallback): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withFallbackFrom[From, To, Overrides, Flags, T, FromFallback](this, selectorFrom)(fallback)
+    )
 
   /** Use `f` instead of the primary constructor to construct the `To` value.
     *
@@ -560,10 +616,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 0.8.4
     */
+  @CrossMacro
   def withConstructor[Ctor](
       f: Ctor
   )(implicit ev: IsFunction.Of[Ctor, To]): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withConstructorImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withConstructor[From, To, Overrides, Flags, Ctor](this, f)(ev)
+    )
 
   /** Use `f` instead of the primary constructor to construct the value extracted from `To` using the `selector`.
     *
@@ -588,10 +647,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.6.0
     */
-  def withConstructorTo[T, Ctor](selector: To => T)(f: Ctor)(implicit
-      ev: IsFunction.Of[Ctor, T]
-  ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withConstructorToImpl[From, To, Overrides, Flags]
+  @CrossMacro
+  def withConstructorTo[T, Ctor](selector: To => T)(
+      f: Ctor
+  )(implicit ev: IsFunction.Of[Ctor, T]): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withConstructorTo[From, To, Overrides, Flags, T, Ctor](this, selector)(f)(ev)
+    )
 
   /** Use `f` instead of the primary constructor to parse into `partial.Result[To]` value.
     *
@@ -612,12 +674,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 0.8.4
     */
-  def withConstructorPartial[Ctor](
-      f: Ctor
-  )(implicit
+  @CrossMacro
+  def withConstructorPartial[Ctor](f: Ctor)(implicit
       ev: IsFunction.Of[Ctor, partial.Result[To]]
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withConstructorPartialImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withConstructorPartial[From, To, Overrides, Flags, Ctor](this, f)(ev)
+    )
 
   /** Use `f` instead of the primary constructor to parse into the value extracted from `To` using the `selector`.
     *
@@ -642,12 +705,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.6.0
     */
-  def withConstructorPartialTo[T, Ctor](selector: To => T)(
-      f: Ctor
-  )(implicit
+  @CrossMacro
+  def withConstructorPartialTo[T, Ctor](selector: To => T)(f: Ctor)(implicit
       ev: IsFunction.Of[Ctor, partial.Result[T]]
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withConstructorPartialToImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withConstructorPartialTo[From, To, Overrides, Flags, T, Ctor](this, selector)(f)(ev)
+    )
 
   /** Use `f` instead of the primary constructor to parse into `partial.Result[To]` value.
     *
@@ -670,12 +734,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.10.0
     */
-  def withConstructorPartialFailFast[Ctor](
-      f: Ctor
-  )(implicit
+  @CrossMacro
+  def withConstructorPartialFailFast[Ctor](f: Ctor)(implicit
       ev: IsFunction.Of[Ctor, Boolean => partial.Result[To]]
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withConstructorPartialFailFastImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withConstructorPartialFailFast[From, To, Overrides, Flags, Ctor](this, f)(ev)
+    )
 
   /** Use `f` instead of the primary constructor to parse into the value extracted from `To` using the `selector`.
     *
@@ -702,12 +767,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.10.0
     */
-  def withConstructorPartialToFailFast[T, Ctor](selector: To => T)(
-      f: Ctor
-  )(implicit
+  @CrossMacro
+  def withConstructorPartialToFailFast[T, Ctor](selector: To => T)(f: Ctor)(implicit
       ev: IsFunction.Of[Ctor, Boolean => partial.Result[T]]
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withConstructorPartialToFailFastImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withConstructorPartialToFailFast[From, To, Overrides, Flags, T, Ctor](this, selector)(f)(ev)
+    )
 
   /** Use `f` instead of the primary constructor to parse into `Either[String, To]` value.
     *
@@ -728,12 +794,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.0.0
     */
-  def withConstructorEither[Ctor](
-      f: Ctor
-  )(implicit
+  @CrossMacro
+  def withConstructorEither[Ctor](f: Ctor)(implicit
       ev: IsFunction.Of[Ctor, Either[String, To]]
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withConstructorEitherImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withConstructorEither[From, To, Overrides, Flags, Ctor](this, f)(ev)
+    )
 
   /** Use `f` instead of the primary constructor to parse into the `Either` value extracted from `To` using the
     * `selector`.
@@ -759,12 +826,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.6.0
     */
-  def withConstructorEitherTo[T, Ctor](selector: To => T)(
-      f: Ctor
-  )(implicit
+  @CrossMacro
+  def withConstructorEitherTo[T, Ctor](selector: To => T)(f: Ctor)(implicit
       ev: IsFunction.Of[Ctor, Either[String, T]]
   ): PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    macro PartialTransformerDefinitionMacros.withConstructorEitherToImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withConstructorEitherTo[From, To, Overrides, Flags, T, Ctor](this, selector)(f)(ev)
+    )
 
   /** Define a flag only on some source value using the `selectorFrom`, rather than globally.
     *
@@ -780,10 +848,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.6.0
     */
+  @CrossMacro
   def withSourceFlag[T](
       selectorFrom: From => T
   ): TransformerSourceFlagsDsl.OfPartialTransformerDefinition[From, To, Overrides, Flags, ? <: Path] =
-    macro PartialTransformerDefinitionMacros.withSourceFlagImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withSourceFlag[From, To, Overrides, Flags, T](this, selectorFrom)
+    )
 
   /** Define a flag only on some source value using the `selectorTo`, rather than globally.
     *
@@ -799,10 +870,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 1.6.0
     */
+  @CrossMacro
   def withTargetFlag[T](
       selectorTo: To => T
   ): TransformerTargetFlagsDsl.OfPartialTransformerDefinition[From, To, Overrides, Flags, ? <: Path] =
-    macro PartialTransformerDefinitionMacros.withTargetFlagImpl[From, To, Overrides, Flags]
+    CrossMacroBundle[PartialTransformerDefinitionMacros].whitebox(
+      _.withTargetFlag[From, To, Overrides, Flags, T](this, selectorTo)
+    )
 
   /** Scope overrides to apply to all derivations matching `[FromMatch, ToMatch]`.
     *
@@ -831,10 +905,13 @@ final class PartialTransformerDefinition[From, To, Overrides <: TransformerOverr
     *
     * @since 0.7.0
     */
+  @CrossMacro
   def buildTransformer[ImplicitScopeFlags <: TransformerFlags](implicit
       tc: io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]
   ): PartialTransformer[From, To] =
-    macro TransformerMacros.derivePartialTransformerWithConfig[From, To, Overrides, Flags, ImplicitScopeFlags]
+    CrossMacroBundle[TransformerMacros](
+      _.derivePartialTransformerWithConfig[From, To, Overrides, Flags, ImplicitScopeFlags](this, tc)
+    )
 
   private[chimney] def addOverride(overrideData: Any): this.type =
     new PartialTransformerDefinition(runtimeData.prepended(overrideData)).asInstanceOf[this.type]

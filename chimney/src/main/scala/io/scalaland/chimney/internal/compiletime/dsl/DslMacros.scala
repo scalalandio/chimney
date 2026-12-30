@@ -8,8 +8,8 @@ import io.scalaland.chimney.internal.runtime
   * `TransformerOverrides`/`PatcherOverrides` type and re-type the DSL value to it (whitebox on Scala 2, transparent
   * inline on Scala 3 - both read the refined type off the returned tree).
   *
-  * Platform adapters stay thin: Scala 2 whitebox bundles pass `c.prefix` and argument trees here, Scala 3 static
-  * entrypoints instantiate the cake per call and forward the quoted arguments.
+  * The `@CrossMacroBundle` traits next to it (`TransformerIntoMacros`, ...) are the macros' bundles: their entry points
+  * pass the DSL value (`this`) and the arguments here.
   */
 private[compiletime] trait DslMacros extends DslDefinitions { this: ChimneyDefinitions & hearth.MacroCommons =>
 

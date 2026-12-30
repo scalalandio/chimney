@@ -1,6 +1,8 @@
 package io.scalaland.chimney.dsl
 
+import hearth.{CrossMacro, CrossMacroBundle}
 import io.scalaland.chimney.internal.compiletime.derivation.patcher.PatcherMacros
+
 import io.scalaland.chimney.internal.compiletime.dsl.PatcherUsingMacros
 import io.scalaland.chimney.internal.runtime.{
   ChimneySelector,
@@ -38,8 +40,6 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
 ) extends PatcherFlagsDsl[[Flags1 <: PatcherFlags] =>> PatcherUsing[A, Patch, Overrides, Flags1], Flags]
     with WithRuntimeDataStore {
 
-  private given ChimneySelector = null.asInstanceOf[ChimneySelector]
-
   /** Use the `value` provided here for the field picked using the `selectorObj`.
     *
     * By default, if `Patch` is missing a field, the original `A`'s field value is taken.
@@ -52,10 +52,13 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
     *
     * @since 1.7.0
     */
-  transparent inline def withFieldConst[T, U](inline selectorObj: ChimneySelector ?=> A => T, value: U)(using
-      U <:< T
+  @CrossMacro
+  def withFieldConst[T, U](selectorObj: ChimneySelector ?=> A => T, value: U)(using
+      ev: U <:< T
   ): PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags] =
-    ${ PatcherUsingMacros.withFieldConstImpl('this, 'selectorObj, 'value) }
+    CrossMacroBundle[PatcherUsingMacros].whitebox(
+      _.withFieldConst[A, Patch, Overrides, Flags, T, U](this, selectorObj, value)(ev)
+    )
 
   /** Use the function `f` to compute a value of the field picked using the `selectorObj`.
     *
@@ -77,11 +80,13 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
     *
     * @since 1.7.0
     */
-  transparent inline def withFieldComputed[T, U](
-      inline selectorObj: ChimneySelector ?=> A => T,
-      inline f: Patch => U
-  )(using U <:< T): PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags] =
-    ${ PatcherUsingMacros.withFieldComputedImpl('this, 'selectorObj, 'f) }
+  @CrossMacro
+  def withFieldComputed[T, U](selectorObj: ChimneySelector ?=> A => T, f: Patch => U)(using
+      ev: U <:< T
+  ): PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags] =
+    CrossMacroBundle[PatcherUsingMacros].whitebox(
+      _.withFieldComputed[A, Patch, Overrides, Flags, T, U](this, selectorObj, f)(ev)
+    )
 
   /** Use the function `f` to compute a value of the field picked using the `selectorObj` from a value extracted with
     * `selectorPatch` as an input.
@@ -108,11 +113,15 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
     *
     * @since 1.7.0
     */
-  transparent inline def withFieldComputedFrom[S, T, U](inline selectorPatch: ChimneySelector ?=> Patch => S)(
-      inline selectorObj: ChimneySelector ?=> A => T,
-      inline f: S => U
-  )(using U <:< T): PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags] =
-    ${ PatcherUsingMacros.withFieldComputedFromImpl('this, 'selectorPatch, 'selectorObj, 'f) }
+  @CrossMacro
+  def withFieldComputedFrom[S, T, U](
+      selectorPatch: ChimneySelector ?=> Patch => S
+  )(selectorObj: ChimneySelector ?=> A => T, f: S => U)(using
+      ev: U <:< T
+  ): PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags] =
+    CrossMacroBundle[PatcherUsingMacros].whitebox(
+      _.withFieldComputedFrom[A, Patch, Overrides, Flags, S, T, U](this, selectorPatch)(selectorObj, f)(ev)
+    )
 
   /** Mark `Patch`` field as expected to be ignored, so that the orignial value would be used.
     *
@@ -128,10 +137,13 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
     *
     * @since 1.7.0
     */
-  transparent inline def withFieldIgnored[T](
-      inline selectorPatch: ChimneySelector ?=> Patch => T
+  @CrossMacro
+  def withFieldIgnored[T](
+      selectorPatch: ChimneySelector ?=> Patch => T
   ): PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags] =
-    ${ PatcherUsingMacros.withFieldIgnoredImpl('this, 'selectorPatch) }
+    CrossMacroBundle[PatcherUsingMacros].whitebox(
+      _.withFieldIgnored[A, Patch, Overrides, Flags, T](this, selectorPatch)
+    )
 
   /** Define a flag only on some source value using the `selectorTo`, rather than globally.
     *
@@ -147,10 +159,13 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
     *
     * @since 1.7.0
     */
-  transparent inline def withPatchedValueFlag[T](
-      inline selectorObj: ChimneySelector ?=> A => T
+  @CrossMacro
+  def withPatchedValueFlag[T](
+      selectorObj: ChimneySelector ?=> A => T
   ): PatcherPatchedValueFlagsDsl.OfPatcherUsing[A, Patch, Overrides, Flags, ? <: Path] =
-    ${ PatcherUsingMacros.withPatchedValueFlagImpl('this, 'selectorObj) }
+    CrossMacroBundle[PatcherUsingMacros].whitebox(
+      _.withPatchedValueFlag[A, Patch, Overrides, Flags, T](this, selectorObj)
+    )
 
   /** Applies configured patching in-place.
     *
@@ -159,12 +174,9 @@ final class PatcherUsing[A, Patch, Overrides <: PatcherOverrides, Flags <: Patch
     *
     * @since 0.4.0
     */
-  inline def patch[ImplicitScopeFlags <: PatcherFlags](using
-      @scala.annotation.unused tc: PatcherConfiguration[ImplicitScopeFlags]
-  ): A =
-    ${
-      PatcherMacros.derivePatcherResultWithConfig[A, Patch, Overrides, Flags, ImplicitScopeFlags]('obj, 'objPatch, 'pd)
-    }
+  @CrossMacro
+  def patch[ImplicitScopeFlags <: PatcherFlags](using tc: PatcherConfiguration[ImplicitScopeFlags]): A =
+    CrossMacroBundle[PatcherMacros](_.derivePatchWithConfig[A, Patch, Overrides, Flags, ImplicitScopeFlags](this, tc))
 
   private[chimney] def addOverride(overrideData: Any): this.type =
     new PatcherUsing(obj, objPatch, pd.addOverride(overrideData)).asInstanceOf[this.type]

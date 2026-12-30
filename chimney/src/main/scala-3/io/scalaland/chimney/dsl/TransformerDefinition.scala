@@ -1,7 +1,9 @@
 package io.scalaland.chimney.dsl
 
-import io.scalaland.chimney.Transformer
+import hearth.{CrossMacro, CrossMacroBundle}
 import io.scalaland.chimney.internal.compiletime.derivation.transformer.TransformerMacros
+
+import io.scalaland.chimney.Transformer
 import io.scalaland.chimney.internal.compiletime.dsl.*
 import io.scalaland.chimney.internal.runtime.{
   ChimneySelector,
@@ -40,8 +42,6 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     ]
     with WithRuntimeDataStore {
 
-  private given ChimneySelector = null.asInstanceOf[ChimneySelector]
-
   /** Lifts current transformer definition as `PartialTransformer` definition
     *
     * It keeps all the configuration, provided missing values, renames, coproduct instances etc.
@@ -73,11 +73,13 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 0.4.0
     */
-  transparent inline def withFieldConst[T, U](
-      inline selector: ChimneySelector ?=> To => T,
-      inline value: U
-  )(using U <:< T): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withFieldConstImpl('this, 'selector, 'value) }
+  @CrossMacro
+  def withFieldConst[T, U](selector: ChimneySelector ?=> To => T, value: U)(using
+      ev: U <:< T
+  ): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withFieldConst[From, To, Overrides, Flags, T, U](this, selector, value)(ev)
+    )
 
   /** Use the function `f` to compute a value of the field picked using the `selector`.
     *
@@ -100,11 +102,13 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 0.4.0
     */
-  transparent inline def withFieldComputed[T, U](
-      inline selector: ChimneySelector ?=> To => T,
-      inline f: From => U
-  )(using U <:< T): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withFieldComputedImpl('this, 'selector, 'f) }
+  @CrossMacro
+  def withFieldComputed[T, U](selector: ChimneySelector ?=> To => T, f: From => U)(using
+      ev: U <:< T
+  ): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withFieldComputed[From, To, Overrides, Flags, T, U](this, selector, f)(ev)
+    )
 
   /** Use the function `f` to compute a value of the field picked using the `selectorTo` from a value extracted with
     * `selectorFrom` as an input.
@@ -132,11 +136,15 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 1.6.0
     */
-  transparent inline def withFieldComputedFrom[S, T, U](inline selectorFrom: ChimneySelector ?=> From => S)(
-      inline selectorTo: ChimneySelector ?=> To => T,
-      inline f: S => U
-  )(using U <:< T): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withFieldComputedFromImpl('this, 'selectorFrom, 'selectorTo, 'f) }
+  @CrossMacro
+  def withFieldComputedFrom[S, T, U](
+      selectorFrom: ChimneySelector ?=> From => S
+  )(selectorTo: ChimneySelector ?=> To => T, f: S => U)(using
+      ev: U <:< T
+  ): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withFieldComputedFrom[From, To, Overrides, Flags, S, T, U](this, selectorFrom)(selectorTo, f)(ev)
+    )
 
   /** Use the `selectorFrom` field in `From` to obtain the value of the `selectorTo` field in `To`.
     *
@@ -159,11 +167,14 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 0.4.0
     */
-  transparent inline def withFieldRenamed[T, U](
-      inline selectorFrom: ChimneySelector ?=> From => T,
-      inline selectorTo: ChimneySelector ?=> To => U
+  @CrossMacro
+  def withFieldRenamed[T, U](
+      selectorFrom: ChimneySelector ?=> From => T,
+      selectorTo: ChimneySelector ?=> To => U
   ): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withFieldRenamedImpl('this, 'selectorFrom, 'selectorTo) }
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withFieldRenamed[From, To, Overrides, Flags, T, U](this, selectorFrom, selectorTo)
+    )
 
   /** Mark field as expected to be unused when it would fail [[UnusedFieldPolicy]] by default.
     *
@@ -180,10 +191,13 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 1.7.0
     */
-  transparent inline def withFieldUnused[T](
-      inline selectorFrom: ChimneySelector ?=> From => T
+  @CrossMacro
+  def withFieldUnused[T](
+      selectorFrom: ChimneySelector ?=> From => T
   ): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withFieldUnusedImpl('this, 'selectorFrom) }
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withFieldUnused[From, To, Overrides, Flags, T](this, selectorFrom)
+    )
 
   /** Use `f` to calculate the unmatched subtype when mapping one sealed/enum into another.
     *
@@ -209,19 +223,25 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 1.0.0
     */
-  transparent inline def withSealedSubtypeHandled[Subtype](
-      inline f: Subtype => To
+  @CrossMacro
+  def withSealedSubtypeHandled[Subtype](
+      f: Subtype => To
   ): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withSealedSubtypeHandledImpl('this, 'f) }
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withSealedSubtypeHandled[From, To, Overrides, Flags, Subtype](this, f)
+    )
 
   /** Alias to [[withSealedSubtypeHandled]].
     *
     * @since 1.0.0
     */
-  transparent inline def withEnumCaseHandled[Subtype](
-      inline f: Subtype => To
+  @CrossMacro
+  def withEnumCaseHandled[Subtype](
+      f: Subtype => To
   ): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withSealedSubtypeHandledImpl('this, 'f) }
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withSealedSubtypeHandled[From, To, Overrides, Flags, Subtype](this, f)
+    )
 
   /** Use the `FromSubtype` in `From` as a source for the `ToSubtype` in `To`.
     *
@@ -238,25 +258,22 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 1.2.0
     */
-  transparent inline def withSealedSubtypeRenamed[FromSubtype, ToSubtype]
+  @CrossMacro
+  def withSealedSubtypeRenamed[FromSubtype, ToSubtype]
       : TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${
-      TransformerDefinitionMacros.withSealedSubtypeRenamedImpl[From, To, Overrides, Flags, FromSubtype, ToSubtype](
-        'this
-      )
-    }
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withSealedSubtypeRenamed[From, To, Overrides, Flags, FromSubtype, ToSubtype](this)
+    )
 
   /** Alias to [[withSealedSubtypeRenamed]].
     *
     * @since 1.2.0
     */
-  transparent inline def withEnumCaseRenamed[FromSubtype, ToSubtype]
-      : TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${
-      TransformerDefinitionMacros.withSealedSubtypeRenamedImpl[From, To, Overrides, Flags, FromSubtype, ToSubtype](
-        'this
-      )
-    }
+  @CrossMacro
+  def withEnumCaseRenamed[FromSubtype, ToSubtype]: TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withSealedSubtypeRenamed[From, To, Overrides, Flags, FromSubtype, ToSubtype](this)
+    )
 
   /** Mark subtype as expected to be unmatched when it would fail [[UnmatchedSubtypePolicy]] by default.
     *
@@ -273,19 +290,25 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 1.7.0
     */
-  transparent inline def withSealedSubtypeUnmatched[T](
-      inline selectorTo: ChimneySelector ?=> To => T
+  @CrossMacro
+  def withSealedSubtypeUnmatched[T](
+      selectorTo: ChimneySelector ?=> To => T
   ): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withSealedSubtypeUnmatchedImpl[From, To, Overrides, Flags, T]('this, 'selectorTo) }
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withSealedSubtypeUnmatched[From, To, Overrides, Flags, T](this, selectorTo)
+    )
 
   /** Alias to [[withSealedSubtypeUnmatched]].
     *
     * @since 1.7.0
     */
-  transparent inline def withEnumCaseUnmatched[T](
-      inline selectorTo: ChimneySelector ?=> To => T
+  @CrossMacro
+  def withEnumCaseUnmatched[T](
+      selectorTo: ChimneySelector ?=> To => T
   ): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withSealedSubtypeUnmatchedImpl[From, To, Overrides, Flags, T]('this, 'selectorTo) }
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withSealedSubtypeUnmatched[From, To, Overrides, Flags, T](this, selectorTo)
+    )
 
   /** To use `fallback` when the source of type `From` is missing fields.
     *
@@ -304,10 +327,13 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 1.7.0
     */
-  transparent inline def withFallback[FromFallback](
-      inline fallback: FromFallback
+  @CrossMacro
+  def withFallback[FromFallback](
+      fallback: FromFallback
   ): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withFallbackImpl('this, 'fallback) }
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withFallback[From, To, Overrides, Flags, FromFallback](this, fallback)
+    )
 
   /** To use `fallback` when the source of type `T`, extracted with `selectorFrom`, is missing fields.
     *
@@ -329,10 +355,13 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 1.7.0
     */
-  transparent inline def withFallbackFrom[T, FromFallback](inline selectorFrom: ChimneySelector ?=> From => T)(
-      inline fallback: FromFallback
-  ): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withFallbackFromImpl('this, 'selectorFrom, 'fallback) }
+  @CrossMacro
+  def withFallbackFrom[T, FromFallback](
+      selectorFrom: ChimneySelector ?=> From => T
+  )(fallback: FromFallback): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withFallbackFrom[From, To, Overrides, Flags, T, FromFallback](this, selectorFrom)(fallback)
+    )
 
   /** Use `f` instead of the primary constructor to construct the `To` value.
     *
@@ -353,10 +382,13 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 0.8.4
     */
-  transparent inline def withConstructor[Ctor](
-      inline f: Ctor
-  )(using IsFunction.Of[Ctor, To]): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withConstructorImpl('this, 'f) }
+  @CrossMacro
+  def withConstructor[Ctor](
+      f: Ctor
+  )(using ev: IsFunction.Of[Ctor, To]): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withConstructor[From, To, Overrides, Flags, Ctor](this, f)(ev)
+    )
 
   /** Use `f` instead of the primary constructor to construct the value extracted from `To` using the `selector`.
     *
@@ -381,10 +413,13 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 1.6.0
     */
-  transparent inline def withConstructorTo[T, Ctor](inline selector: ChimneySelector ?=> To => T)(
-      inline f: Ctor
-  )(using IsFunction.Of[Ctor, T]): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
-    ${ TransformerDefinitionMacros.withConstructorToImpl('this, 'selector, 'f) }
+  @CrossMacro
+  def withConstructorTo[T, Ctor](
+      selector: ChimneySelector ?=> To => T
+  )(f: Ctor)(using ev: IsFunction.Of[Ctor, T]): TransformerDefinition[From, To, ? <: TransformerOverrides, Flags] =
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withConstructorTo[From, To, Overrides, Flags, T, Ctor](this, selector)(f)(ev)
+    )
 
   /** Define a flag only on some source value using the `selectorFrom`, rather than globally.
     *
@@ -400,10 +435,13 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 1.6.0
     */
-  transparent inline def withSourceFlag[T](
-      inline selectorFrom: ChimneySelector ?=> From => T
+  @CrossMacro
+  def withSourceFlag[T](
+      selectorFrom: ChimneySelector ?=> From => T
   ): TransformerSourceFlagsDsl.OfTransformerDefinition[From, To, Overrides, Flags, ? <: Path] =
-    ${ TransformerDefinitionMacros.withSourceFlagImpl[From, To, Overrides, Flags, T]('this, 'selectorFrom) }
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withSourceFlag[From, To, Overrides, Flags, T](this, selectorFrom)
+    )
 
   /** Define a flag only on some source value using the `selectorTo`, rather than globally.
     *
@@ -419,10 +457,13 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 1.6.0
     */
-  transparent inline def withTargetFlag[T](
-      inline selectorTo: ChimneySelector ?=> To => T
+  @CrossMacro
+  def withTargetFlag[T](
+      selectorTo: ChimneySelector ?=> To => T
   ): TransformerTargetFlagsDsl.OfTransformerDefinition[From, To, Overrides, Flags, ? <: Path] =
-    ${ TransformerDefinitionMacros.withTargetFlagImpl[From, To, Overrides, Flags, T]('this, 'selectorTo) }
+    CrossMacroBundle[TransformerDefinitionMacros].whitebox(
+      _.withTargetFlag[From, To, Overrides, Flags, T](this, selectorTo)
+    )
 
   /** Scope overrides to apply to all derivations matching `[FromMatch, ToMatch]`.
     *
@@ -451,10 +492,13 @@ final class TransformerDefinition[From, To, Overrides <: TransformerOverrides, F
     *
     * @since 0.4.0
     */
-  inline def buildTransformer[ImplicitScopeFlags <: TransformerFlags](using
-      @scala.annotation.unused tc: TransformerConfiguration[ImplicitScopeFlags]
+  @CrossMacro
+  def buildTransformer[ImplicitScopeFlags <: TransformerFlags](using
+      tc: TransformerConfiguration[ImplicitScopeFlags]
   ): Transformer[From, To] =
-    ${ TransformerMacros.deriveTotalTransformerWithConfig[From, To, Overrides, Flags, ImplicitScopeFlags]('this) }
+    CrossMacroBundle[TransformerMacros](
+      _.deriveTotalTransformerWithConfig[From, To, Overrides, Flags, ImplicitScopeFlags](this, tc)
+    )
 
   private[chimney] def addOverride(overrideData: Any): this.type =
     new TransformerDefinition(runtimeData.prepended(overrideData)).asInstanceOf[this.type]

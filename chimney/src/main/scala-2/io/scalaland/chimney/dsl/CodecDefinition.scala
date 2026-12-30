@@ -1,11 +1,11 @@
 package io.scalaland.chimney.dsl
 
+import hearth.{CrossMacro, CrossMacroBundle}
+import io.scalaland.chimney.internal.compiletime.derivation.transformer.TransformerMacros
+
 import io.scalaland.chimney.Codec
-import io.scalaland.chimney.internal.compiletime.derivation.codec.CodecMacros
 import io.scalaland.chimney.internal.compiletime.dsl.CodecDefinitionMacros
 import io.scalaland.chimney.internal.runtime.{TransformerFlags, TransformerOverrides}
-
-import scala.language.experimental.macros
 
 /** Allows customization of [[io.scalaland.chimney.Codec]] derivation.
   *
@@ -56,11 +56,14 @@ final class CodecDefinition[
     *
     * @since 1.2.0
     */
+  @CrossMacro
   def withFieldRenamed[T, U](
       selectorDomain: Domain => T,
       selectorDto: Dto => U
   ): CodecDefinition[Domain, Dto, ? <: TransformerOverrides, ? <: TransformerOverrides, Flags] =
-    macro CodecDefinitionMacros.withFieldRenamedImpl[Domain, Dto, EncodeOverrides, DecodeOverrides, Flags]
+    CrossMacroBundle[CodecDefinitionMacros].whitebox(
+      _.withFieldRenamed[Domain, Dto, EncodeOverrides, DecodeOverrides, Flags, T, U](this, selectorDomain, selectorDto)
+    )
 
   /** Use `DomainSubtype` in `Domain` as a source for `DtoSubtype` in `Dto`.
     *
@@ -77,19 +80,29 @@ final class CodecDefinition[
     *
     * @since 1.2.0
     */
+  @CrossMacro
   def withSealedSubtypeRenamed[DomainSubtype, DtoSubtype]
       : CodecDefinition[Domain, Dto, ? <: TransformerOverrides, ? <: TransformerOverrides, Flags] =
-    macro CodecDefinitionMacros
-      .withSealedSubtypeRenamedImpl[Domain, Dto, EncodeOverrides, DecodeOverrides, Flags, DomainSubtype, DtoSubtype]
+    CrossMacroBundle[CodecDefinitionMacros]
+      .whitebox(
+        _.withSealedSubtypeRenamed[Domain, Dto, EncodeOverrides, DecodeOverrides, Flags, DomainSubtype, DtoSubtype](
+          this
+        )
+      )
 
   /** Alias to [[withSealedSubtypeRenamed]].
     *
     * @since 1.2.0
     */
+  @CrossMacro
   def withEnumCaseRenamed[DomainSubtype, DtoSubtype]
       : CodecDefinition[Domain, Dto, ? <: TransformerOverrides, ? <: TransformerOverrides, Flags] =
-    macro CodecDefinitionMacros
-      .withSealedSubtypeRenamedImpl[Domain, Dto, EncodeOverrides, DecodeOverrides, Flags, DomainSubtype, DtoSubtype]
+    CrossMacroBundle[CodecDefinitionMacros]
+      .whitebox(
+        _.withSealedSubtypeRenamed[Domain, Dto, EncodeOverrides, DecodeOverrides, Flags, DomainSubtype, DtoSubtype](
+          this
+        )
+      )
 
   /** Build Codec using current configuration.
     *
@@ -101,8 +114,11 @@ final class CodecDefinition[
     *
     * @since 1.2.0
     */
+  @CrossMacro
   def buildCodec[ImplicitScopeFlags <: TransformerFlags](implicit
       tc: TransformerConfiguration[ImplicitScopeFlags]
   ): Codec[Domain, Dto] =
-    macro CodecMacros.deriveCodecWithConfig[Domain, Dto, EncodeOverrides, DecodeOverrides, Flags, ImplicitScopeFlags]
+    CrossMacroBundle[TransformerMacros](
+      _.deriveCodecWithConfig[Domain, Dto, EncodeOverrides, DecodeOverrides, Flags, ImplicitScopeFlags](this, tc)
+    )
 }

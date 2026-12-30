@@ -1,12 +1,11 @@
 package io.scalaland.chimney.internal.compiletime.derivation.patcher
 
 import io.scalaland.chimney.{dsl, Patcher}
-import io.scalaland.chimney.internal.compiletime.PlatformBridge
 import io.scalaland.chimney.internal.runtime
 
-import scala.reflect.macros.blackbox
-
-final class PatcherMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) with Derivation with Gateway {
+/** The Scala 2 implementation of the derivations of [[PatcherMacros]] configured by the DSL. */
+private[compiletime] trait PatcherDerivationPlatform {
+  this: hearth.MacroCommonsScala2 & Derivation & Gateway =>
 
   import c.universe.{internal as _, Transformer as _, *}
 
@@ -17,10 +16,10 @@ final class PatcherMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) wit
       Flags <: runtime.PatcherFlags: WeakTypeTag,
       ImplicitScopeFlags <: runtime.PatcherFlags: WeakTypeTag
   ](
+      dslValue: Expr[dsl.PatcherUsing[A, Patch, Overrides, Flags]],
       pc: Expr[io.scalaland.chimney.dsl.PatcherConfiguration[ImplicitScopeFlags]]
   ): c.Expr[A] = {
-    // Called by PatcherUsing => prefix is PatcherUsing (constructor args: obj, objPatch, pd)
-    val result: Option[c.Expr[A]] = analyzeRuntimeDataChain(c.prefix.tree) match {
+    val result: Option[c.Expr[A]] = analyzeRuntimeDataChain(dslValue.tree) match {
       case RuntimeDataChain.EmptyBase(data, baseConstructorArgs) =>
         baseConstructorArgs.collect {
           case args if args.sizeIs >= 2 =>
@@ -57,7 +56,7 @@ final class PatcherMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) wit
         Some(c.Expr[A](q"{ val $baseName = $bt; ${Expr.suppressUnused(pc)}; $body }"))
     }
     result.getOrElse(
-      cacheDefinition(c.Expr[dsl.PatcherUsing[A, Patch, Overrides, Flags]](c.prefix.tree)) { pu =>
+      cacheDefinition(dslValue) { pu =>
         val body = derivePatcherResult[A, Patch, Overrides, Flags, ImplicitScopeFlags](
           obj = c.Expr[A](q"$pu.obj"),
           patch = c.Expr[Patch](q"$pu.objPatch"),
@@ -75,10 +74,10 @@ final class PatcherMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) wit
       InstanceFlags <: runtime.PatcherFlags: WeakTypeTag,
       ImplicitScopeFlags <: runtime.PatcherFlags: WeakTypeTag
   ](
+      dslValue: Expr[dsl.PatcherDefinition[A, Patch, Overrides, InstanceFlags]],
       pc: Expr[io.scalaland.chimney.dsl.PatcherConfiguration[ImplicitScopeFlags]]
   ): Expr[Patcher[A, Patch]] = {
-    // Called by PatcherDefinition => prefix is PatcherDefinition
-    val rds: c.Expr[dsl.PatcherDefinitionCommons.RuntimeDataStore] = analyzeRuntimeDataChain(c.prefix.tree) match {
+    val rds: c.Expr[dsl.PatcherDefinitionCommons.RuntimeDataStore] = analyzeRuntimeDataChain(dslValue.tree) match {
       case RuntimeDataChain.EmptyBase(data, _) if data.nonEmpty =>
         c.Expr[dsl.PatcherDefinitionCommons.RuntimeDataStore](
           q"_root_.io.scalaland.chimney.internal.runtime.RuntimeDataStore.wrap(_root_.scala.Array[Any](..$data))"
@@ -92,7 +91,7 @@ final class PatcherMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) wit
           q"$bt.runtimeData.prependedAll(_root_.scala.Array[Any](..$data))"
         )
       case _ =>
-        c.Expr[dsl.PatcherDefinitionCommons.RuntimeDataStore](q"${c.prefix.tree}.runtimeData")
+        c.Expr[dsl.PatcherDefinitionCommons.RuntimeDataStore](q"${dslValue.tree}.runtimeData")
     }
     val body = derivePatcher[A, Patch, Overrides, InstanceFlags, ImplicitScopeFlags](rds)
     c.Expr[Patcher[A, Patch]](q"{ ${Expr.suppressUnused(pc)}; $body }")

@@ -1,20 +1,13 @@
 package io.scalaland.chimney.internal.compiletime.derivation.transformer
 
 import io.scalaland.chimney.dsl
-import io.scalaland.chimney.{PartialTransformer, Transformer}
-import io.scalaland.chimney.internal.compiletime.PlatformBridge
+import io.scalaland.chimney.{Codec, Iso, PartialTransformer, Transformer}
 import io.scalaland.chimney.internal.runtime
 import io.scalaland.chimney.partial
 
-import scala.reflect.macros.blackbox
-
-/** The constructor parameter is deliberately NOT named `c`: [[PlatformBridge]] declares `val c`, and body references
-  * must resolve to the inherited member, not the constructor parameter.
-  *
-  * Plain quasiquotes are used instead of `Expr.quote` - its generated quasiquotes would be ambiguous with this file's
-  * own `c.universe` import.
-  */
-final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx) with Derivation with Gateway {
+/** The Scala 2 implementation of the derivations of [[TransformerMacros]] configured by the DSL. */
+private[compiletime] trait TransformerDerivationPlatform {
+  this: hearth.MacroCommonsScala2 & Derivation & Gateway =>
 
   import c.universe.{internal as _, Transformer as _, *}
 
@@ -25,13 +18,13 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       InstanceFlags <: runtime.TransformerFlags: WeakTypeTag,
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
   ](
+      dslValue: Expr[dsl.TransformerInto[From, To, Overrides, InstanceFlags]],
       tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
   ): Expr[To] =
-    // Called by TransformerInto => prefix is TransformerInto
-    flattenedTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](tc)(
+    flattenedTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](dslValue.tree, tc)(
       deriveTotalTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](_, _)
     ).getOrElse(
-      cacheDefinition(c.Expr[dsl.TransformerInto[From, To, Overrides, InstanceFlags]](c.prefix.tree)) { ti =>
+      cacheDefinition(dslValue) { ti =>
         val body = deriveTotalTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](
           src = c.Expr[From](q"$ti.source"),
           runtimeDataStore = c.Expr[dsl.TransformerDefinitionCommons.RuntimeDataStore](q"$ti.td.runtimeData")
@@ -47,31 +40,32 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       InstanceFlags <: runtime.TransformerFlags: WeakTypeTag,
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
   ](
+      dslValue: Expr[dsl.TransformerDefinition[From, To, Overrides, InstanceFlags]],
       tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
   ): Expr[Transformer[From, To]] = {
-    // Called by TransformerDefinition => prefix is TransformerDefinition
-    val rds = flattenedDefinitionRDS(q"${c.prefix.tree}.runtimeData")
+    val rds = flattenedDefinitionRDS(dslValue.tree, q"${dslValue.tree}.runtimeData")
     val body = deriveTotalTransformer[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](rds)
     c.Expr[Transformer[From, To]](q"{ ${Expr.suppressUnused(tc)}; $body }")
   }
 
-  def derivePartialTransformationWithConfigNoFailFast[
+  def derivePartialTransformationWithConfig[
       From: WeakTypeTag,
       To: WeakTypeTag,
       Overrides <: runtime.TransformerOverrides: WeakTypeTag,
       InstanceFlags <: runtime.TransformerFlags: WeakTypeTag,
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
   ](
+      dslValue: Expr[dsl.PartialTransformerInto[From, To, Overrides, InstanceFlags]],
       tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
   ): Expr[partial.Result[To]] =
-    // Called by PartialTransformerInto => prefix is PartialTransformerInto
     flattenedPartialTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](
+      dslValue.tree,
       tc,
       failFast = c.Expr[Boolean](q"false")
     )(
       derivePartialTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](_, _, _)
     ).getOrElse(
-      cacheDefinition(c.Expr[dsl.PartialTransformerInto[From, To, Overrides, InstanceFlags]](c.prefix.tree)) { pti =>
+      cacheDefinition(dslValue) { pti =>
         val body = derivePartialTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](
           src = c.Expr[From](q"$pti.source"),
           failFast = c.Expr[Boolean](q"false"),
@@ -88,16 +82,17 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       InstanceFlags <: runtime.TransformerFlags: WeakTypeTag,
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
   ](
+      dslValue: Expr[dsl.PartialTransformerInto[From, To, Overrides, InstanceFlags]],
       tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
   ): Expr[partial.Result[To]] =
-    // Called by PartialTransformerInto => prefix is PartialTransformerInto
     flattenedPartialTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](
+      dslValue.tree,
       tc,
       failFast = c.Expr[Boolean](q"true")
     )(
       derivePartialTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](_, _, _)
     ).getOrElse(
-      cacheDefinition(c.Expr[dsl.PartialTransformerInto[From, To, Overrides, InstanceFlags]](c.prefix.tree)) { pti =>
+      cacheDefinition(dslValue) { pti =>
         val body = derivePartialTransformationResult[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](
           src = c.Expr[From](q"$pti.source"),
           failFast = c.Expr[Boolean](q"true"),
@@ -114,18 +109,19 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       InstanceFlags <: runtime.TransformerFlags: WeakTypeTag,
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
   ](
+      dslValue: Expr[dsl.PartialTransformerDefinition[From, To, Overrides, InstanceFlags]],
       tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
   ): Expr[PartialTransformer[From, To]] = {
-    // Called by PartialTransformerDefinition => prefix is PartialTransformerDefinition
-    val rds = flattenedDefinitionRDS(q"${c.prefix.tree}.runtimeData")
+    val rds = flattenedDefinitionRDS(dslValue.tree, q"${dslValue.tree}.runtimeData")
     val body = derivePartialTransformer[From, To, Overrides, InstanceFlags, ImplicitScopeFlags](rds)
     c.Expr[PartialTransformer[From, To]](q"{ ${Expr.suppressUnused(tc)}; $body }")
   }
 
   private def flattenedDefinitionRDS(
+      prefix: c.Tree,
       fallback: => c.universe.Tree
   ): c.Expr[dsl.TransformerDefinitionCommons.RuntimeDataStore] =
-    analyzeRuntimeDataChain(c.prefix.tree) match {
+    analyzeRuntimeDataChain(prefix) match {
       case RuntimeDataChain.EmptyBase(data, _) if data.nonEmpty =>
         c.Expr[dsl.TransformerDefinitionCommons.RuntimeDataStore](
           q"_root_.io.scalaland.chimney.internal.runtime.RuntimeDataStore.wrap(_root_.scala.Array[Any](..$data))"
@@ -148,10 +144,10 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       Overrides <: runtime.TransformerOverrides: WeakTypeTag,
       InstanceFlags <: runtime.TransformerFlags: WeakTypeTag,
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
-  ](tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]])(
+  ](prefix: c.Tree, tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]])(
       derive: (Expr[From], Expr[dsl.TransformerDefinitionCommons.RuntimeDataStore]) => Expr[To]
   ): Option[Expr[To]] =
-    analyzeRuntimeDataChain(c.prefix.tree) match {
+    analyzeRuntimeDataChain(prefix) match {
       case RuntimeDataChain.EmptyBase(data, baseConstructorArgs) =>
         baseConstructorArgs.flatMap(_.headOption).map { sourceTree =>
           val rds =
@@ -185,12 +181,16 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
       Overrides <: runtime.TransformerOverrides: WeakTypeTag,
       InstanceFlags <: runtime.TransformerFlags: WeakTypeTag,
       ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
-  ](tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]], failFast: Expr[Boolean])(
+  ](
+      prefix: c.Tree,
+      tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]],
+      failFast: Expr[Boolean]
+  )(
       derive: (Expr[From], Expr[Boolean], Expr[dsl.TransformerDefinitionCommons.RuntimeDataStore]) => Expr[
         partial.Result[To]
       ]
   ): Option[Expr[partial.Result[To]]] =
-    analyzeRuntimeDataChain(c.prefix.tree) match {
+    analyzeRuntimeDataChain(prefix) match {
       case RuntimeDataChain.EmptyBase(data, baseConstructorArgs) =>
         baseConstructorArgs.flatMap(_.headOption).map { sourceTree =>
           val rds =
@@ -217,4 +217,80 @@ final class TransformerMacros(ctx: blackbox.Context) extends PlatformBridge(ctx)
         val body = derive(c.Expr[From](q"$baseName.source"), failFast, rds)
         Some(c.Expr[partial.Result[To]](q"{ val $baseName = $bt; ${Expr.suppressUnused(tc)}; $body }"))
     }
+
+  def deriveIsoWithConfig[
+      First: WeakTypeTag,
+      Second: WeakTypeTag,
+      FirstOverrides <: runtime.TransformerOverrides: WeakTypeTag,
+      SecondOverrides <: runtime.TransformerOverrides: WeakTypeTag,
+      InstanceFlags <: runtime.TransformerFlags: WeakTypeTag,
+      ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
+  ](
+      dslValue: Expr[dsl.IsoDefinition[First, Second, FirstOverrides, SecondOverrides, InstanceFlags]],
+      tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
+  ): Expr[Iso[First, Second]] = {
+    val iso = c.Expr[Iso[First, Second]](
+      q"""
+        io.scalaland.chimney.Iso[${Type[First]}, ${Type[Second]}](
+          first = ${deriveTotalTransformer[
+          First,
+          Second,
+          FirstOverrides,
+          InstanceFlags,
+          ImplicitScopeFlags
+        ](
+          c.Expr[dsl.TransformerDefinitionCommons.RuntimeDataStore](q"${dslValue.tree}.first.runtimeData")
+        )},
+          second = ${deriveTotalTransformer[
+          Second,
+          First,
+          SecondOverrides,
+          InstanceFlags,
+          ImplicitScopeFlags
+        ](
+          c.Expr[dsl.TransformerDefinitionCommons.RuntimeDataStore](q"${dslValue.tree}.second.runtimeData")
+        )}
+          )
+        """
+    )
+    c.Expr[Iso[First, Second]](q"{ ${Expr.suppressUnused(tc)}; $iso }")
+  }
+
+  def deriveCodecWithConfig[
+      Domain: WeakTypeTag,
+      Dto: WeakTypeTag,
+      EncodeOverrides <: runtime.TransformerOverrides: WeakTypeTag,
+      DecodeOverrides <: runtime.TransformerOverrides: WeakTypeTag,
+      InstanceFlags <: runtime.TransformerFlags: WeakTypeTag,
+      ImplicitScopeFlags <: runtime.TransformerFlags: WeakTypeTag
+  ](
+      dslValue: Expr[dsl.CodecDefinition[Domain, Dto, EncodeOverrides, DecodeOverrides, InstanceFlags]],
+      tc: Expr[io.scalaland.chimney.dsl.TransformerConfiguration[ImplicitScopeFlags]]
+  ): Expr[Codec[Domain, Dto]] = {
+    val codec = c.Expr[Codec[Domain, Dto]](
+      q"""
+        io.scalaland.chimney.Codec[${Type[Domain]}, ${Type[Dto]}](
+          encode = ${deriveTotalTransformer[
+          Domain,
+          Dto,
+          EncodeOverrides,
+          InstanceFlags,
+          ImplicitScopeFlags
+        ](
+          c.Expr[dsl.TransformerDefinitionCommons.RuntimeDataStore](q"${dslValue.tree}.encode.runtimeData")
+        )},
+          decode = ${derivePartialTransformer[
+          Dto,
+          Domain,
+          DecodeOverrides,
+          InstanceFlags,
+          ImplicitScopeFlags
+        ](
+          c.Expr[dsl.TransformerDefinitionCommons.RuntimeDataStore](q"${dslValue.tree}.decode.runtimeData")
+        )}
+        )
+        """
+    )
+    c.Expr[Codec[Domain, Dto]](q"{ ${Expr.suppressUnused(tc)}; $codec }")
+  }
 }

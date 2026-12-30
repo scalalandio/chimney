@@ -9,11 +9,13 @@ Scala.js and Scala Native. Its macros are written once, against [Hearth](https:/
 - `chimney/src/main/scala` holds the shared sources: the public API, `dsl`, `partial`, `integrations`, and
   `internal/compiletime` (the derivation engine). `scala-2` and `scala-3` hold only the thin platform-specific
   macro entry points and DSL glue.
-- The companions' `derive` macros are Hearth `@CrossMacro` entry points calling shared `@CrossMacroBundle` traits
-  (`TransformerCompanionMacros`, `PatcherCompanionMacros`); their per-version part is the `ImplicitScopeConfigs`
-  mixin. The DSL macros stay hand-written per version (`*Macros` bundles reading `c.prefix` / `'this`), because a
-  `@CrossMacro` entry point cannot pass the DSL object it is called on. `-Ymacro-annotations` is required on 2.13
-  (main sources only: in tests it breaks local case classes that shadow others).
+- Every macro entry point is a Hearth `@CrossMacro` def calling a shared `@CrossMacroBundle` trait: the DSL builders
+  call `internal/compiletime/dsl/*Macros` (thin typed wrappers over `DslMacros`, the DSL value passed as `this`), the
+  companions' `derive` and the DSL's `transform`/`build*`/`patch` call `derivation.transformer.TransformerMacros` /
+  `derivation.patcher.PatcherMacros`. Their per-version parts are the `DerivationPlatform`,
+  `TransformerDerivationPlatform` and `PatcherDerivationPlatform` mixins. The DSL classes stay per-version files only
+  because their selector types differ (`To => T` vs `ChimneySelector ?=> To => T`). `-Ymacro-annotations` is
+  required on 2.13 (main sources only: in tests it breaks local case classes that shadow others).
 - `chimney-cats` and `chimney-protobufs` are the published integration modules. The other `chimney-*` modules are
   test-only: Java collections, macro settings, macro extensions and Scala 2.13/3 "sandwich" tests.
 - User documentation is in `docs/docs/*.md` (MkDocs, published at <https://chimney.readthedocs.io/>). `docs/docs/llms.txt`
