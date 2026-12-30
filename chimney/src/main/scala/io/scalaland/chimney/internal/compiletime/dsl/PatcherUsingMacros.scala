@@ -21,7 +21,7 @@ private[chimney] trait PatcherUsingMacros { this: MacroCommons & StdExtensions &
       pu: Expr[PatcherUsing[A, Patch, Overrides, Flags]],
       selectorObj: Expr[Any]
   ): Expr[PatcherPatchedValueFlagsDsl.OfPatcherUsing[A, Patch, Overrides, Flags, ? <: Path]] =
-    patcherUsingWithPatchedValueFlag[A, Patch, Overrides, Flags](widen(pu), widen(selectorObj)).value
+    patcherUsingWithPatchedValueFlag[A, Patch, Overrides, Flags](widen(pu), selectorObj).value
       .asInstanceOf[Expr[PatcherPatchedValueFlagsDsl.OfPatcherUsing[A, Patch, Overrides, Flags, ? <: Path]]]
 
   def withFieldIgnored[A: Type, Patch: Type, Overrides <: PatcherOverrides: Type, Flags <: PatcherFlags: Type, T: Type](
@@ -29,7 +29,7 @@ private[chimney] trait PatcherUsingMacros { this: MacroCommons & StdExtensions &
       selectorPatch: Expr[Any]
   ): Expr[PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags]] =
     PatcherUsingDsl
-      .withFieldIgnored[A, Patch, Overrides, Flags](widen(pu), widen(selectorPatch))
+      .withFieldIgnored[A, Patch, Overrides, Flags](widen(pu), selectorPatch)
       .value
       .asInstanceOf[Expr[PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags]]]
 
@@ -46,7 +46,7 @@ private[chimney] trait PatcherUsingMacros { this: MacroCommons & StdExtensions &
       f: Expr[S => U]
   )(@unused ev: Expr[U <:< T]): Expr[PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags]] =
     PatcherUsingDsl
-      .withFieldComputedFrom[A, Patch, Overrides, Flags](widen(pu), widen(selectorPatch), widen(selectorObj), widen(f))
+      .withFieldComputedFrom[A, Patch, Overrides, Flags](widen(pu), selectorPatch, selectorObj, widen(f))
       .value
       .asInstanceOf[Expr[PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags]]]
 
@@ -61,7 +61,7 @@ private[chimney] trait PatcherUsingMacros { this: MacroCommons & StdExtensions &
       @unused ev: Expr[U <:< T]
   ): Expr[PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags]] =
     PatcherUsingDsl
-      .withFieldComputed[A, Patch, Overrides, Flags](widen(pu), widen(selectorObj), widen(f))
+      .withFieldComputed[A, Patch, Overrides, Flags](widen(pu), selectorObj, widen(f))
       .value
       .asInstanceOf[Expr[PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags]]]
 
@@ -76,11 +76,13 @@ private[chimney] trait PatcherUsingMacros { this: MacroCommons & StdExtensions &
       @unused ev: Expr[U <:< T]
   ): Expr[PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags]] =
     PatcherUsingDsl
-      .withFieldConst[A, Patch, Overrides, Flags](widen(pu), widen(selectorObj), widen(value))
+      .withFieldConst[A, Patch, Overrides, Flags](widen(pu), selectorObj, widen(value))
       .value
       .asInstanceOf[Expr[PatcherUsing[A, Patch, ? <: PatcherOverrides, Flags]]]
 
   // Hearth's shared `Expr` is invariant, while the DSL values and arguments are subtypes of the shared bodies'
-  // parameter types.
+  // parameter types. `expr.upcast[B]` is not enough: on Scala 2 it ascribes the tree (`(expr: B)`), which changes the
+  // generated code and hides the argument's own type from the bodies that read it (e.g. the constructor's type in
+  // `withConstructorEither`).
   private def widen[A, B](expr: Expr[A]): Expr[B] = expr.asInstanceOf[Expr[B]]
 }

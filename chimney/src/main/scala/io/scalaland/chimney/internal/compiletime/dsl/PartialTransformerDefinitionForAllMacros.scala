@@ -28,7 +28,7 @@ private[chimney] trait PartialTransformerDefinitionForAllMacros {
       f: Expr[FromMatch => partial.Result[U]]
   )(@unused ev: Expr[U <:< T]): Expr[PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerDefinitionForAllDsl
-      .withFieldComputedPartial[From, To, Overrides, Flags, FromMatch, ToMatch](widen(td), widen(selector), widen(f))
+      .withFieldComputedPartial[From, To, Overrides, Flags, FromMatch, ToMatch](widen(td), selector, widen(f))
       .value
       .asInstanceOf[Expr[PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -47,7 +47,7 @@ private[chimney] trait PartialTransformerDefinitionForAllMacros {
       f: Expr[FromMatch => U]
   )(@unused ev: Expr[U <:< T]): Expr[PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerDefinitionForAllDsl
-      .withFieldComputed[From, To, Overrides, Flags, FromMatch, ToMatch](widen(td), widen(selector), widen(f))
+      .withFieldComputed[From, To, Overrides, Flags, FromMatch, ToMatch](widen(td), selector, widen(f))
       .value
       .asInstanceOf[Expr[PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -66,7 +66,7 @@ private[chimney] trait PartialTransformerDefinitionForAllMacros {
       value: Expr[U]
   )(@unused ev: Expr[U <:< T]): Expr[PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags]] =
     PartialTransformerDefinitionForAllDsl
-      .withFieldConst[From, To, Overrides, Flags, FromMatch, ToMatch](widen(td), widen(selector), widen(value))
+      .withFieldConst[From, To, Overrides, Flags, FromMatch, ToMatch](widen(td), selector, widen(value))
       .value
       .asInstanceOf[Expr[PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -87,13 +87,15 @@ private[chimney] trait PartialTransformerDefinitionForAllMacros {
     PartialTransformerDefinitionForAllDsl
       .withFieldRenamed[From, To, Overrides, Flags, FromMatch, ToMatch](
         widen(td),
-        widen(selectorFrom),
-        widen(selectorTo)
+        selectorFrom,
+        selectorTo
       )
       .value
       .asInstanceOf[Expr[PartialTransformerDefinition[From, To, ? <: TransformerOverrides, Flags]]]
 
   // Hearth's shared `Expr` is invariant, while the DSL values and arguments are subtypes of the shared bodies'
-  // parameter types.
+  // parameter types. `expr.upcast[B]` is not enough: on Scala 2 it ascribes the tree (`(expr: B)`), which changes the
+  // generated code and hides the argument's own type from the bodies that read it (e.g. the constructor's type in
+  // `withConstructorEither`).
   private def widen[A, B](expr: Expr[A]): Expr[B] = expr.asInstanceOf[Expr[B]]
 }

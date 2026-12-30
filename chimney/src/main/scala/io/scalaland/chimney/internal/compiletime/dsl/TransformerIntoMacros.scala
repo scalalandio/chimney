@@ -21,7 +21,7 @@ private[chimney] trait TransformerIntoMacros { this: MacroCommons & StdExtension
       ti: Expr[TransformerInto[From, To, Overrides, Flags]],
       selectorTo: Expr[Any]
   ): Expr[TransformerTargetFlagsDsl.OfTransformerInto[From, To, Overrides, Flags, ? <: Path]] =
-    transformerIntoWithTargetFlag[From, To, Overrides, Flags](widen(ti), widen(selectorTo)).value
+    transformerIntoWithTargetFlag[From, To, Overrides, Flags](widen(ti), selectorTo).value
       .asInstanceOf[Expr[TransformerTargetFlagsDsl.OfTransformerInto[From, To, Overrides, Flags, ? <: Path]]]
 
   def withSourceFlag[
@@ -34,7 +34,7 @@ private[chimney] trait TransformerIntoMacros { this: MacroCommons & StdExtension
       ti: Expr[TransformerInto[From, To, Overrides, Flags]],
       selectorFrom: Expr[Any]
   ): Expr[TransformerSourceFlagsDsl.OfTransformerInto[From, To, Overrides, Flags, ? <: Path]] =
-    transformerIntoWithSourceFlag[From, To, Overrides, Flags](widen(ti), widen(selectorFrom)).value
+    transformerIntoWithSourceFlag[From, To, Overrides, Flags](widen(ti), selectorFrom).value
       .asInstanceOf[Expr[TransformerSourceFlagsDsl.OfTransformerInto[From, To, Overrides, Flags, ? <: Path]]]
 
   def withConstructorTo[
@@ -48,7 +48,7 @@ private[chimney] trait TransformerIntoMacros { this: MacroCommons & StdExtension
       f: Expr[Ctor]
   )(@unused ev: Expr[IsFunction.Of[Ctor, T]]): Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     TransformerIntoDsl
-      .withConstructorTo[From, To, Overrides, Flags](widen(ti), widen(selector), widen(f))
+      .withConstructorTo[From, To, Overrides, Flags](widen(ti), selector, widen(f))
       .value
       .asInstanceOf[Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -80,7 +80,7 @@ private[chimney] trait TransformerIntoMacros { this: MacroCommons & StdExtension
       .withFallbackFrom[From, To, Overrides, Flags](
         widen(ti),
         typeOf_??[FromFallback],
-        widen(selectorFrom),
+        selectorFrom,
         widen(fallback)
       )
       .value
@@ -112,7 +112,7 @@ private[chimney] trait TransformerIntoMacros { this: MacroCommons & StdExtension
       selectorTo: Expr[Any]
   ): Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     TransformerIntoDsl
-      .withSealedSubtypeUnmatched[From, To, Overrides, Flags](widen(ti), widen(selectorTo))
+      .withSealedSubtypeUnmatched[From, To, Overrides, Flags](widen(ti), selectorTo)
       .value
       .asInstanceOf[Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -157,7 +157,7 @@ private[chimney] trait TransformerIntoMacros { this: MacroCommons & StdExtension
       selectorFrom: Expr[Any]
   ): Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     TransformerIntoDsl
-      .withFieldUnused[From, To, Overrides, Flags](widen(ti), widen(selectorFrom))
+      .withFieldUnused[From, To, Overrides, Flags](widen(ti), selectorFrom)
       .value
       .asInstanceOf[Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -174,7 +174,7 @@ private[chimney] trait TransformerIntoMacros { this: MacroCommons & StdExtension
       selectorTo: Expr[Any]
   ): Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     TransformerIntoDsl
-      .withFieldRenamed[From, To, Overrides, Flags](widen(ti), widen(selectorFrom), widen(selectorTo))
+      .withFieldRenamed[From, To, Overrides, Flags](widen(ti), selectorFrom, selectorTo)
       .value
       .asInstanceOf[Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -191,7 +191,7 @@ private[chimney] trait TransformerIntoMacros { this: MacroCommons & StdExtension
       f: Expr[S => U]
   )(@unused ev: Expr[U <:< T]): Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     TransformerIntoDsl
-      .withFieldComputedFrom[From, To, Overrides, Flags](widen(ti), widen(selectorFrom), widen(selectorTo), widen(f))
+      .withFieldComputedFrom[From, To, Overrides, Flags](widen(ti), selectorFrom, selectorTo, widen(f))
       .value
       .asInstanceOf[Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -206,7 +206,7 @@ private[chimney] trait TransformerIntoMacros { this: MacroCommons & StdExtension
       @unused ev: Expr[U <:< T]
   ): Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     TransformerIntoDsl
-      .withFieldComputed[From, To, Overrides, Flags](widen(ti), widen(selector), widen(f))
+      .withFieldComputed[From, To, Overrides, Flags](widen(ti), selector, widen(f))
       .value
       .asInstanceOf[Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
@@ -221,11 +221,13 @@ private[chimney] trait TransformerIntoMacros { this: MacroCommons & StdExtension
       @unused ev: Expr[U <:< T]
   ): Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]] =
     TransformerIntoDsl
-      .withFieldConst[From, To, Overrides, Flags](widen(ti), widen(selector), widen(value))
+      .withFieldConst[From, To, Overrides, Flags](widen(ti), selector, widen(value))
       .value
       .asInstanceOf[Expr[TransformerInto[From, To, ? <: TransformerOverrides, Flags]]]
 
   // Hearth's shared `Expr` is invariant, while the DSL values and arguments are subtypes of the shared bodies'
-  // parameter types.
+  // parameter types. `expr.upcast[B]` is not enough: on Scala 2 it ascribes the tree (`(expr: B)`), which changes the
+  // generated code and hides the argument's own type from the bodies that read it (e.g. the constructor's type in
+  // `withConstructorEither`).
   private def widen[A, B](expr: Expr[A]): Expr[B] = expr.asInstanceOf[Expr[B]]
 }

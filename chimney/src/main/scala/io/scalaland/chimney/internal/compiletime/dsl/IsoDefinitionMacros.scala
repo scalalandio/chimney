@@ -45,13 +45,15 @@ private[chimney] trait IsoDefinitionMacros { this: MacroCommons & StdExtensions 
     IsoDefinitionDsl
       .withFieldRenamed[First, Second, FirstOverrides, SecondOverrides, Flags](
         widen(id),
-        widen(selectorFirst),
-        widen(selectorSecond)
+        selectorFirst,
+        selectorSecond
       )
       .value
       .asInstanceOf[Expr[IsoDefinition[First, Second, ? <: TransformerOverrides, ? <: TransformerOverrides, Flags]]]
 
   // Hearth's shared `Expr` is invariant, while the DSL values and arguments are subtypes of the shared bodies'
-  // parameter types.
+  // parameter types. `expr.upcast[B]` is not enough: on Scala 2 it ascribes the tree (`(expr: B)`), which changes the
+  // generated code and hides the argument's own type from the bodies that read it (e.g. the constructor's type in
+  // `withConstructorEither`).
   private def widen[A, B](expr: Expr[A]): Expr[B] = expr.asInstanceOf[Expr[B]]
 }

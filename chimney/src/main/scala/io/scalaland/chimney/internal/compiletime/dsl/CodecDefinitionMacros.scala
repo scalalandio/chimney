@@ -45,13 +45,15 @@ private[chimney] trait CodecDefinitionMacros { this: MacroCommons & StdExtension
     CodecDefinitionDsl
       .withFieldRenamed[Domain, Dto, EncodeOverrides, DecodeOverrides, Flags](
         widen(cd),
-        widen(selectorDomain),
-        widen(selectorDto)
+        selectorDomain,
+        selectorDto
       )
       .value
       .asInstanceOf[Expr[CodecDefinition[Domain, Dto, ? <: TransformerOverrides, ? <: TransformerOverrides, Flags]]]
 
   // Hearth's shared `Expr` is invariant, while the DSL values and arguments are subtypes of the shared bodies'
-  // parameter types.
+  // parameter types. `expr.upcast[B]` is not enough: on Scala 2 it ascribes the tree (`(expr: B)`), which changes the
+  // generated code and hides the argument's own type from the bodies that read it (e.g. the constructor's type in
+  // `withConstructorEither`).
   private def widen[A, B](expr: Expr[A]): Expr[B] = expr.asInstanceOf[Expr[B]]
 }
