@@ -414,7 +414,8 @@ lazy val chimney = projectMatrix
     // `@CrossMacroBundle` / `@CrossMacro` (the generated macro entry points) are macro annotations on Scala 2. Only
     // the main sources declare them, and with -Ymacro-annotations scalac resolves a local case class that shadows
     // another local case class of an enclosing block to the outer one, which some tests do.
-    Compile / scalacOptions ++= versions.fold(scalaVersion.value)(for2_13 = Seq("-Ymacro-annotations"), for3 = Seq.empty),
+    Compile / scalacOptions ++= versions
+      .fold(scalaVersion.value)(for2_13 = Seq("-Ymacro-annotations"), for3 = Seq.empty),
     Test / scalacOptions -= "-Ymacro-annotations",
     // Changes to macros should not cause any runtime problems
     mimaBinaryIssueFilters := Seq(ProblemFilters.exclude[Problem]("io.scalaland.chimney.internal.compiletime.*"))
