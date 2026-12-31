@@ -483,7 +483,7 @@ If `From` is a subtype of `To` and there are no reasons to pass, the rule upcast
 
 Chimney would have specialized expression generation for things like:
 
-  - singletons types - we might check if the target is a singleton type (`case object`, Scala 3 enum's paremeterless
+  - singletons types - we might check if the target is a singleton type (`case object`, Scala 3 enum's parameterless
     `case`, literal-based singleton type) and return the only possible value
   - `AnyVal`s - we might check if wrapping/unwrapping/rewrapping is needed, and trigger a recursive derivation for
     the wrapped types
