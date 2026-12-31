@@ -20,7 +20,7 @@ private[compiletime] trait ImplicitSummoning { this: Derivation & hearth.MacroCo
 
   private def ignoredCompanionImplicits[Companion: Type](names: String*): List[UntypedMethod] = {
     val wanted = names.toSet
-    UntypedType.fromTyped[Companion].implicitMethods.filter(method => wanted(method.name))
+    Method.select[Companion].implicitOnly.toUntypedList.filter(method => wanted(method.name))
   }
 
   private lazy val ignoredTransformerImplicits: List[UntypedMethod] = {

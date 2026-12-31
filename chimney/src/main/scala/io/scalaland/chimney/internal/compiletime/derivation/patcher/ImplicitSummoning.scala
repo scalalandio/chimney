@@ -12,10 +12,11 @@ private[compiletime] trait ImplicitSummoning { this: Derivation & hearth.MacroCo
 
   private lazy val ignoredPatcherImplicits: List[UntypedMethod] = {
     implicit val PatcherModule: Type[io.scalaland.chimney.Patcher.type] = Type.of[io.scalaland.chimney.Patcher.type]
-    val wanted = Set(
-      "derive" // handled by recursion in macro
-    )
-    UntypedType.fromTyped[io.scalaland.chimney.Patcher.type].implicitMethods.filter(method => wanted(method.name))
+    Method
+      .select[io.scalaland.chimney.Patcher.type]
+      .named("derive") // handled by recursion in macro
+      .implicitOnly
+      .toUntypedList
   }
 
   protected def summonPatcherUnchecked[A: Type, Patch: Type]: Option[Expr[io.scalaland.chimney.Patcher[A, Patch]]] =

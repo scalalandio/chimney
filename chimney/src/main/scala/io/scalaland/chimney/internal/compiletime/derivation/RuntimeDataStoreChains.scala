@@ -23,11 +23,16 @@ private[compiletime] trait RuntimeDataStoreChains { this: hearth.MacroCommons =>
     final case class OpaqueBase(base: UntypedExpr, data: List[UntypedExpr]) extends RuntimeDataChain
   }
 
-  private lazy val runtimeDataUpdateMethods: List[UntypedMethod] =
-    UntypedMethod.unsortedMethodsNamed(Type.of[runtime.WithRuntimeDataStore.type].asUntyped, "update")
+  private lazy val runtimeDataUpdateMethods: List[UntypedMethod] = {
+    implicit val WithRuntimeDataStoreModule: Type[runtime.WithRuntimeDataStore.type] =
+      Type.of[runtime.WithRuntimeDataStore.type]
+    Method.select[runtime.WithRuntimeDataStore.type].named("update").toUntypedList
+  }
 
-  private lazy val runtimeDataEmptyMethods: List[UntypedMethod] =
-    UntypedMethod.unsortedMethodsNamed(Type.of[runtime.RuntimeDataStore.type].asUntyped, "empty")
+  private lazy val runtimeDataEmptyMethods: List[UntypedMethod] = {
+    implicit val RuntimeDataStoreModule: Type[runtime.RuntimeDataStore.type] = Type.of[runtime.RuntimeDataStore.type]
+    Method.select[runtime.RuntimeDataStore.type].named("empty").toUntypedList
+  }
 
   private lazy val emptyOverrides: List[UntypedType] = List(
     Type.of[runtime.TransformerOverrides.Empty].asUntyped,
